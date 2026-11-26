@@ -121,6 +121,7 @@
               <div class="platform-menu hidden" id="platformMenu">
                 <div class="platform-item" data-fund="zerodha">Zerodha</div>
                 <div class="platform-item" data-fund="groww">Groww</div>
+                <div class="platform-item" data-fund="dhan">Dhan</div>
               </div>
             </div>
             <div class="filter-tabs">
@@ -177,13 +178,16 @@
       <aside class="section-right">
         <h2 class="sum-head">Summary</h2>
 
-        <!-- Hero: Deposited Capital -->
+        <!-- Hero: Capital -->
         <div class="sum-hero">
           <div>
-            <div class="sum-hero-label">Deposited Capital</div>
-            <div class="sum-hero-val" id="sumDepositedVal">₹3,50,000</div>
+            <div class="sum-hero-label">Capital</div>
+            <div class="sum-hero-val" id="sumDepositedVal" style="cursor:pointer">₹0</div>
+            <div class="id-dep-chips" id="swingCapChips"></div>
           </div>
-          <div class="sum-hero-badge">₹</div>
+          <div class="sum-hero-badge" id="swingAddCapBtn" title="Add deposit / withdrawal" style="cursor:pointer">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v12M2 8h12" stroke="white" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
         </div>
 
         <!-- Stat pair -->
@@ -263,6 +267,7 @@
               <div class="platform-menu hidden" id="intradayPlatformMenu">
                 <div class="platform-item" data-fund="zerodha">Zerodha</div>
                 <div class="platform-item" data-fund="groww">Groww</div>
+                <div class="platform-item" data-fund="dhan">Dhan</div>
               </div>
             </div>
           </div>
@@ -611,6 +616,55 @@
       <div class="modal-body wl-modal-body" id="depositLogBody"></div>
       <div class="modal-footer">
         <button class="btn-cancel" id="depositLogDoneBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Swing Capital Add Modal ──────────────────────────────────────────── -->
+  <div id="swingCapModal" class="modal-overlay hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="swingCapModalTitle">Add Deposit</h3>
+        <button class="modal-close" id="swingCapCloseBtn">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label>Type</label>
+          <div class="cap-type-toggle">
+            <button class="cap-type-btn active" data-type="deposit">Deposit</button>
+            <button class="cap-type-btn" data-type="withdrawal">Withdrawal</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="swingCapAmountInput">Amount (₹)</label>
+          <input type="number" id="swingCapAmountInput" placeholder="0" min="0" />
+        </div>
+        <div class="form-group">
+          <label for="swingCapDateInput">Date</label>
+          <input type="text" id="swingCapDateInput" placeholder="DD/MM/YYYY" maxlength="10" />
+        </div>
+        <div class="form-group">
+          <label for="swingCapNoteInput">Note (optional)</label>
+          <input type="text" id="swingCapNoteInput" placeholder="e.g. Monthly top-up" autocomplete="off" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-cancel" id="swingCapCancelBtn">Cancel</button>
+        <button class="btn-primary" id="swingCapConfirmBtn">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Swing Capital Log Modal ───────────────────────────────────────────── -->
+  <div id="swingCapLogModal" class="modal-overlay hidden">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3>Capital Log</h3>
+        <button class="modal-close" id="swingCapLogCloseBtn">✕</button>
+      </div>
+      <div class="modal-body wl-modal-body" id="swingCapLogBody"></div>
+      <div class="modal-footer">
+        <button class="btn-cancel" id="swingCapLogDoneBtn">Close</button>
       </div>
     </div>
   </div>

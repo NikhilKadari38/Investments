@@ -21,8 +21,9 @@ let currentFund     = localStorage.getItem("portfolioFund")  || "zerodha";
 let intradayFund    = localStorage.getItem("intradayFund")   || "groww";
 
 const FUND_CONFIG = {
-  zerodha: { name: "Zerodha", deposited: 350000, color: "#F97316" },
-  groww:   { name: "Groww",   deposited: 0,      color: "#5367FF" },
+  zerodha: { name: "Zerodha", deposited: 0, color: "#F97316" },
+  groww:   { name: "Groww",   deposited: 0, color: "#5367FF" },
+  dhan:    { name: "Dhan",    deposited: 0, color: "#10B981" },
 };
 
 // ─── DOM Helper ───────────────────────────────────────────────────────────────
@@ -192,33 +193,60 @@ function _initRouter() {
 }
 
 
+// ─── Swing Capital (Deposit / Withdrawal Log) ────────────────────────────────
+const _swingDepKey  = () => "swingDeposits_" + currentFund;
+
+const _getSwingDeps = () => {
+  try {
+    const stored = JSON.parse(localStorage.getItem(_swingDepKey()) || "[]");
+    if (stored.length > 0) return stored;
+    // Migrate old single-value capital key
+    const oldCap = parseInt(localStorage.getItem("depositedCapital_" + currentFund) || "0");
+    if (oldCap > 0) {
+      const migrated = [{ id: "init", date: "Initial", amount: oldCap, note: "Initial capital" }];
+      localStorage.setItem(_swingDepKey(), JSON.stringify(migrated));
+      localStorage.removeItem("depositedCapital_" + currentFund);
+      return migrated;
+    }
+    return [];
+  } catch { return []; }
+};
+
+const _swingCapital = () => _getSwingDeps().reduce((s, d) => s + d.amount, 0);
+
 // ─── Fund Switcher ───────────────────────────────────────────────────────────
 function _applyFund() {
   const config = FUND_CONFIG[currentFund];
 
-  // Load custom deposited capital from localStorage for non-zerodha funds
-  if (currentFund !== "zerodha") {
-    const saved = localStorage.getItem("depositedCapital_" + currentFund);
-    if (saved) config.deposited = parseInt(saved);
+  // Sync capital from deposit log
+  config.deposited = _swingCapital();
+
+  // Update hero display
+  const heroEl   = $("sumDepositedVal");
+  const chipsEl  = $("swingCapChips");
+  const addBtn   = $("swingAddCapBtn");
+
+  if (heroEl) {
+    heroEl.textContent = config.deposited > 0
+      ? "₹" + Number(config.deposited).toLocaleString("en-IN")
+      : "Tap + to add capital";
+    heroEl.onclick = () => _openSwingLogModal();
   }
 
-  // Update deposited capital display
-  const heroEl = $("sumDepositedVal");
-  if (heroEl) {
-    if (currentFund === "zerodha") {
-      heroEl.textContent = "₹" + Number(config.deposited).toLocaleString("en-IN");
-      heroEl.onclick = null;
-      heroEl.style.cursor = "default";
+  if (chipsEl) {
+    const deps = _getSwingDeps();
+    if (deps.length > 0) {
+      const totalDep = deps.filter(d => d.amount > 0).reduce((s, d) => s + d.amount, 0);
+      const totalWd  = deps.filter(d => d.amount < 0).reduce((s, d) => s + Math.abs(d.amount), 0);
+      let chips = `<span>Dep · ₹${Number(totalDep).toLocaleString("en-IN")}</span>`;
+      if (totalWd > 0) chips += ` · <span style="color:#ff6b6b">Wd · ₹${Number(totalWd).toLocaleString("en-IN")}</span>`;
+      chipsEl.innerHTML = chips;
     } else {
-      if (config.deposited > 0) {
-        heroEl.textContent = "₹" + Number(config.deposited).toLocaleString("en-IN");
-      } else {
-        heroEl.textContent = "Click to set capital";
-      }
-      heroEl.style.cursor = "pointer";
-      heroEl.onclick = () => _editDepositedCapital();
+      chipsEl.innerHTML = "";
     }
   }
+
+  if (addBtn) addBtn.onclick = (e) => { e.stopPropagation(); _openSwingAddModal(); };
 
   const freeLabel = document.querySelector(".sum-free-sub");
   if (freeLabel) freeLabel.textContent = "In " + config.name + " funds";
@@ -242,27 +270,86 @@ function _applyFund() {
   }
 }
 
-function _editDepositedCapital() {
-  const heroEl = $("sumDepositedVal");
-  if (!heroEl) return;
-  const config = FUND_CONFIG[currentFund];
-  const input = document.createElement("input");
-  input.type = "number";
-  input.className = "sum-hero-val-input";
-  input.value = config.deposited || "";
-  input.placeholder = "Enter amount";
-  heroEl.textContent = "";
-  heroEl.appendChild(input);
-  input.focus();
+// ─── Swing Capital Modals ─────────────────────────────────────────────────────
+let _swingEntryType = "deposit";
 
-  const save = () => {
-    const val = parseInt(input.value) || 0;
-    FUND_CONFIG[currentFund].deposited = val;
-    localStorage.setItem("depositedCapital_" + currentFund, val);
-    _applyFund();
-  };
-  input.addEventListener("blur", save);
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(); });
+function _openSwingAddModal() {
+  const modal = $("swingCapModal");
+  if (!modal) return;
+  _swingEntryType = "deposit";
+  modal.querySelectorAll(".cap-type-btn").forEach(b => b.classList.toggle("active", b.dataset.type === "deposit"));
+  $("swingCapModalTitle").textContent = "Add Deposit";
+  $("swingCapAmountInput").value = "";
+  $("swingCapDateInput").value   = _todayDMY();
+  $("swingCapNoteInput").value   = "";
+  modal.classList.remove("hidden");
+  $("swingCapAmountInput").focus();
+}
+
+function _closeSwingAddModal() {
+  $("swingCapModal")?.classList.add("hidden");
+}
+
+function _confirmSwingEntry() {
+  const amt  = parseFloat($("swingCapAmountInput")?.value);
+  const note = $("swingCapNoteInput")?.value.trim() || "";
+  const dateRaw = $("swingCapDateInput")?.value.trim();
+  if (!amt || amt <= 0) { _toast("Enter a valid amount.", "error"); return; }
+  const finalAmt = _swingEntryType === "withdrawal" ? -amt : amt;
+  const dateLabel = dateRaw || _todayDMY();
+  const deps = _getSwingDeps();
+  deps.push({ id: Date.now().toString(), date: dateLabel, amount: finalAmt, note });
+  localStorage.setItem(_swingDepKey(), JSON.stringify(deps));
+  _closeSwingAddModal();
+  _applyFund();
+  _toast((_swingEntryType === "deposit" ? "Deposit" : "Withdrawal") + " saved.", "success");
+}
+
+function _openSwingLogModal() {
+  const modal = $("swingCapLogModal");
+  const body  = $("swingCapLogBody");
+  if (!modal || !body) return;
+  const deps  = _getSwingDeps();
+  if (!deps.length) {
+    body.innerHTML = `<p class="wl-empty" style="padding:16px">No entries yet.</p>`;
+  } else {
+    const net = deps.reduce((s, d) => s + d.amount, 0);
+    body.innerHTML = deps.map(d => {
+      const isWd  = d.amount < 0;
+      const label = isWd ? "Withdrawal" : "Deposit";
+      const color = isWd ? "#EF4444" : "var(--profit)";
+      const sign  = isWd ? "−" : "+";
+      return `
+      <div class="wl-item">
+        <div class="wl-item-left">
+          <span class="wl-item-date">${d.date}</span>
+          <span class="wl-item-note">${d.note || label}</span>
+        </div>
+        <div class="wl-item-right">
+          <span class="wl-item-amt" style="color:${color}">${sign}₹${Number(Math.abs(d.amount)).toLocaleString("en-IN")}</span>
+          ${d.id !== "init" ? `<button class="wl-item-del" data-id="${d.id}">✕</button>` : ""}
+        </div>
+      </div>`;
+    }).join("") +
+    `<div class="wl-total-row" style="display:flex;justify-content:space-between;padding:12px 16px;border-top:1px solid var(--card-border);font-weight:600">
+      <span>Net Capital</span>
+      <span>₹${Number(net).toLocaleString("en-IN")}</span>
+    </div>`;
+
+    body.querySelectorAll(".wl-item-del").forEach(btn =>
+      btn.addEventListener("click", () => {
+        const updated = _getSwingDeps().filter(d => d.id !== btn.dataset.id);
+        localStorage.setItem(_swingDepKey(), JSON.stringify(updated));
+        _openSwingLogModal();
+        _applyFund();
+      })
+    );
+  }
+  modal.classList.remove("hidden");
+}
+
+function _closeSwingLogModal() {
+  $("swingCapLogModal")?.classList.add("hidden");
 }
 
 function _tradesForFund() {
@@ -688,6 +775,25 @@ _autoSlashDate($("inputBuyDate"));
 _autoSlashDate($("sellDateInput"));
 
 // ─── Add Trade Modal ──────────────────────────────────────────────────────────
+// ─── Swing Capital Modal Bindings ────────────────────────────────────────────
+$("swingCapModal")?.querySelectorAll(".cap-type-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    $("swingCapModal").querySelectorAll(".cap-type-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    _swingEntryType = btn.dataset.type;
+    $("swingCapModalTitle").textContent = _swingEntryType === "deposit" ? "Add Deposit" : "Add Withdrawal";
+  });
+});
+$("swingCapCloseBtn")?.addEventListener("click",  _closeSwingAddModal);
+$("swingCapCancelBtn")?.addEventListener("click", _closeSwingAddModal);
+$("swingCapConfirmBtn")?.addEventListener("click", _confirmSwingEntry);
+$("swingCapModal")?.addEventListener("click", (e) => { if (e.target === $("swingCapModal")) _closeSwingAddModal(); });
+_autoSlashDate($("swingCapDateInput"));
+
+$("swingCapLogCloseBtn")?.addEventListener("click", _closeSwingLogModal);
+$("swingCapLogDoneBtn")?.addEventListener("click",  _closeSwingLogModal);
+$("swingCapLogModal")?.addEventListener("click", (e) => { if (e.target === $("swingCapLogModal")) _closeSwingLogModal(); });
+
 $("addTradeBtn").addEventListener("click", () => {
   $("addTradeModal").classList.remove("hidden");
   $("inputBuyDate").value = _todayDMY();
