@@ -450,16 +450,51 @@ function _initBgCanvas() {
 }
 
 // ─── Mobile Init ─────────────────────────────────────────────────────────────
+function _initLeftDrawer() {
+  const drawer   = $("leftDrawer");
+  const backdrop = $("leftDrawerBackdrop");
+  if (!drawer) return;
+
+  const openDrawer = () => {
+    drawer.classList.add("open");
+    backdrop.classList.remove("hidden");
+    requestAnimationFrame(() => backdrop.classList.add("open"));
+    document.body.style.overflow = "hidden";
+  };
+  const closeDrawer = () => {
+    drawer.classList.remove("open");
+    backdrop.classList.remove("open");
+    setTimeout(() => backdrop.classList.add("hidden"), 260);
+    document.body.style.overflow = "";
+  };
+
+  $("mobHamburger")?.addEventListener("click", openDrawer);
+  $("leftDrawerClose")?.addEventListener("click", closeDrawer);
+  backdrop.addEventListener("click", closeDrawer);
+
+  // Wire drawer Settings + Logout buttons
+  $("ldSettingsBtn")?.addEventListener("click", () => { closeDrawer(); setTimeout(_openSettings, 280); });
+  $("ldLogoutBtn")?.addEventListener("click",   () => { closeDrawer(); setTimeout(() => $("logoutBtn")?.click(), 280); });
+
+  // Move .section-right into drawer body on mobile
+  if (window.innerWidth <= 768) {
+    const sr   = document.querySelector(".section-right");
+    const body = $("leftDrawerBody");
+    if (sr && body && !body.contains(sr)) body.appendChild(sr);
+  }
+}
+
 function _initMobile() {
-  const fab = $("fabAdd");
+  const fab     = $("fabAdd");
+  const fabTara = $("fabTara");
   if (!fab) return;
 
   function checkMobile() {
-    if (window.innerWidth <= 768 && _getCurrentPage() !== "research") {
-      fab.classList.remove("hidden");
-    } else {
-      fab.classList.add("hidden");
-    }
+    const isMob  = window.innerWidth <= 768;
+    const page   = _getCurrentPage();
+    const showFab = isMob && page !== "research" && page !== "networth" && page !== "parttime";
+    fab.classList.toggle("hidden", !showFab);
+    if (fabTara) fabTara.classList.toggle("hidden", !isMob);
   }
   checkMobile();
   window.addEventListener("resize", checkMobile);
@@ -474,6 +509,11 @@ function _initMobile() {
       $("inputSymbol").focus();
     }
   });
+
+  // Tara FAB — trigger existing AI toggle
+  fabTara?.addEventListener("click", () => $("aiToggle")?.click());
+
+  _initLeftDrawer();
 }
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
