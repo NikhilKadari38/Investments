@@ -492,8 +492,9 @@ function _initLeftDrawer() {
     document.body.style.overflow = "";
   };
 
-  $("mobHamburger")?.addEventListener("click", openDrawer);
-  $("leftDrawerClose")?.addEventListener("click", closeDrawer);
+  $("mobHamburger")?.addEventListener("click", () => {
+    drawer.classList.contains("open") ? closeDrawer() : openDrawer();
+  });
   backdrop.addEventListener("click", closeDrawer);
 
   // Close drawer on any bottom-nav link tap (page switch)
@@ -565,7 +566,6 @@ function _initMobile() {
   // Tara FAB — trigger existing AI toggle
   fabTara?.addEventListener("click", () => $("aiToggle")?.click());
 
-  _lockHorizontalScroll();
   _initLeftDrawer();
 }
 

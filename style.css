@@ -750,11 +750,14 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
   }
   .logo-sub    { display: none; }
   .logo-text   { font-size: 14px; }
-  .logo-icon   { width: 34px; height: 34px; }
-  .logo-icon svg { width: 20px; height: 20px; }
+  .logo-icon   { width: 30px; height: 30px; }
+  .logo-icon svg { width: 18px; height: 18px; }
   .nav         { display: none; }
   .market-status { display: none; }
-  .header-right { gap: 8px; }
+  /* Title sits right next to hamburger — left-align the header-left group */
+  .header      { justify-content: flex-start; gap: 10px; }
+  .header-left { flex: none; justify-content: flex-start; }
+  .header-right { margin-left: auto; gap: 8px; }
   .ai-header-btn { font-size: 11px; padding: 6px 12px; border-radius: 20px; }
   .btn-theme   { font-size: 14px; padding: 6px 8px; min-width: 36px; }
   .btn-logout  { font-size: 11px; padding: 6px 12px; }
@@ -4255,17 +4258,8 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
 }
 .left-drawer.open { transform: translateX(0); }
 
-.ld-header {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 20px; border-bottom: 1px solid var(--card-border);
-  flex-shrink: 0;
-}
-.ld-header-logo { display: flex; align-items: center; gap: 10px; }
-.ld-header-title {
-  font-family: var(--ff-head); font-size: 15px; font-weight: 700;
-  color: var(--text-1); letter-spacing: .3px;
-}
 .ld-close {
+  display: none; /* X button removed — hamburger is the toggle */
   background: none; border: none; color: var(--text-3);
   font-size: 16px; cursor: pointer; padding: 6px;
   border-radius: 8px; min-width: 32px; min-height: 32px;
@@ -4275,7 +4269,8 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
 .ld-close:hover { color: var(--text-1); background: var(--surface-2); }
 
 .ld-body {
-  flex: 1; overflow-y: auto; padding: 16px;
+  flex: 1; overflow-y: auto;
+  padding: calc(env(safe-area-inset-top, 0px) + 20px) 16px 16px;
   -webkit-overflow-scrolling: touch;
 }
 
