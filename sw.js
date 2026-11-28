@@ -1,5 +1,5 @@
 // NK Trade Tracker — Service Worker
-const CACHE = "nktt-v1";
+const CACHE = "nktt-v2";
 const SHELL = [
   "/Investments/",
   "/Investments/index.html",
@@ -15,6 +15,9 @@ const SHELL = [
   "/Investments/firebase-config.js",
   "/Investments/manifest.json",
   "/Investments/favicon.svg",
+  "/Investments/icons/icon-192.png",
+  "/Investments/icons/icon-512.png",
+  "/Investments/icons/apple-touch-icon.png",
   "/Investments/icons/icon-512.svg",
   "/Investments/icons/icon-maskable.svg",
 ];
