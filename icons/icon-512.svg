@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#111111"/>
+      <stop offset="100%" stop-color="#1a1a1a"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%"   stop-color="#00CCB4"/>
+      <stop offset="50%"  stop-color="#7AE040"/>
+      <stop offset="100%" stop-color="#EEFF00"/>
+    </linearGradient>
+    <clipPath id="roundedRect">
+      <rect width="512" height="512" rx="112" ry="112"/>
+    </clipPath>
+  </defs>
+
+  <!-- Background -->
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="#F97316" fill-opacity="0.06"/>
+
+  <!-- Speed dots -->
+  <circle cx="72"  cy="368" r="10" fill="url(#accent)" opacity="0.35"/>
+  <circle cx="96"  cy="344" r="10" fill="url(#accent)" opacity="0.60"/>
+  <circle cx="120" cy="320" r="10" fill="url(#accent)" opacity="0.85"/>
+
+  <!-- 3 ascending bars -->
+  <rect x="148" y="264" width="62" height="140" rx="12" fill="url(#accent)"/>
+  <rect x="228" y="192" width="62" height="212" rx="12" fill="url(#accent)"/>
+  <rect x="308" y="112" width="62" height="292" rx="12" fill="url(#accent)"/>
+
+  <!-- Zigzag sweep line -->
+  <path d="M 148,310 L 179,355 L 210,308 L 259,350 L 318,272 L 370,208 L 400,168"
+        stroke="url(#accent)" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+
+  <!-- Arrow head -->
+  <polygon points="440,100 430,152 388,122" fill="url(#accent)"/>
+</svg>

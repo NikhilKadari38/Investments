@@ -6,9 +6,12 @@
   <title>NK Trade Tracker</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="alternate icon" href="favicon.svg" />
-  <meta name="theme-color" content="#000000" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f5f5f0" media="(prefers-color-scheme: light)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Trade Tracker" />
+  <link rel="apple-touch-icon" href="icons/icon-512.svg" />
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/gridstack@10/dist/gridstack.min.css" />
@@ -101,7 +104,12 @@
           <span id="marketStatusText">–</span>
         </div>
         <button class="btn-theme" id="themeToggle" title="Toggle theme">🌙</button>
-        <button class="btn-logout" id="logoutBtn">Logout</button>
+        <button class="btn-theme" id="settingsBtn" title="Settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+        <button class="btn-logout" id="logoutBtn"><span class="logout-text">Logout</span></button>
       </div>
     </header>
 
@@ -235,6 +243,7 @@
           </div>
           <div class="sum-free-sub">In Zerodha funds</div>
         </div>
+        <div id="sumMTFExposure" class="sum-mtf-line" style="display:none"></div>
 
         <!-- Graph -->
         <div class="sum-graph-sep"></div>
@@ -383,7 +392,7 @@
         <div class="form-row">
           <div class="form-group">
             <label for="inputSymbol">Stock Symbol</label>
-            <input type="text" id="inputSymbol" placeholder="e.g. RELIANCE" autocomplete="off" />
+            <input type="text" id="inputSymbol" placeholder="e.g. RELIANCE" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" />
           </div>
           <div class="form-group">
             <label for="inputExchange">Exchange</label>
@@ -397,11 +406,11 @@
         <div class="form-row">
           <div class="form-group">
             <label for="inputShares">No. of Shares</label>
-            <input type="number" id="inputShares" placeholder="100" min="1" step="1" />
+            <input type="number" id="inputShares" placeholder="100" min="1" step="1" inputmode="numeric" />
           </div>
           <div class="form-group">
             <label for="inputBuyPrice">Buy Price (₹)</label>
-            <input type="number" id="inputBuyPrice" placeholder="0.00" step="0.01" min="0" />
+            <input type="number" id="inputBuyPrice" placeholder="0.00" step="0.01" min="0" inputmode="decimal" />
           </div>
         </div>
         <div class="form-row">
@@ -412,6 +421,24 @@
           <div class="form-group">
             <label for="inputInvested">Invested Amount</label>
             <input type="text" id="inputInvested" readonly placeholder="Auto-calculated" />
+          </div>
+        </div>
+        <div class="form-row mtf-toggle-row">
+          <label class="mtf-check-label">
+            <input type="checkbox" id="inputMTF" class="mtf-checkbox" />
+            <span>MTF (Margin Trade Funding)</span>
+          </label>
+        </div>
+        <div id="mtfFields" class="hidden">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="inputLeverage">Leverage (x)</label>
+              <input type="number" id="inputLeverage" placeholder="e.g. 2.9" min="1.01" step="0.1" inputmode="decimal" />
+            </div>
+            <div class="form-group">
+              <label for="mtfOwnCapDisplay">Your Capital</label>
+              <input type="text" id="mtfOwnCapDisplay" readonly placeholder="–" />
+            </div>
           </div>
         </div>
       </div>
@@ -434,11 +461,11 @@
         <div class="form-row">
           <div class="form-group">
             <label for="sellSharesInput">Shares Selling</label>
-            <input type="number" id="sellSharesInput" min="1" placeholder="0" />
+            <input type="number" id="sellSharesInput" min="1" placeholder="0" inputmode="numeric" />
           </div>
           <div class="form-group">
             <label for="sellPriceInput">Sell Price (₹)</label>
-            <input type="number" id="sellPriceInput" placeholder="0.00" step="0.01" min="0" />
+            <input type="number" id="sellPriceInput" placeholder="0.00" step="0.01" min="0" inputmode="decimal" />
           </div>
         </div>
         <div class="form-row">
@@ -481,7 +508,7 @@
         <div class="id-confirm-icon" id="idConfirmIcon"></div>
         <div class="id-confirm-title" id="idConfirmTitle"></div>
         <div class="id-confirm-msg" id="idConfirmMsg"></div>
-        <input id="idConfirmInput" class="id-confirm-input hidden" type="number" step="0.01" min="0" />
+        <input id="idConfirmInput" class="id-confirm-input hidden" type="number" step="0.01" min="0" inputmode="decimal" />
       </div>
       <div class="modal-footer">
         <button class="btn-cancel" id="idConfirmCancel">Cancel</button>
@@ -505,7 +532,7 @@
           </div>
           <div class="form-group">
             <label for="idInputSymbol">Symbol</label>
-            <input type="text" id="idInputSymbol" placeholder="e.g. BANKNIFTY" autocomplete="off" spellcheck="false" />
+            <input type="text" id="idInputSymbol" placeholder="e.g. BANKNIFTY" autocomplete="off" spellcheck="false" autocapitalize="characters" autocorrect="off" />
           </div>
         </div>
         <div class="form-group">
@@ -518,17 +545,17 @@
         <div class="form-row">
           <div class="form-group">
             <label for="idInputQty">Quantity</label>
-            <input type="number" id="idInputQty" placeholder="0" min="1" step="1" />
+            <input type="number" id="idInputQty" placeholder="0" min="1" step="1" inputmode="numeric" />
           </div>
           <div class="form-group">
             <label for="idInputEntry" id="idEntryLabel">Buy Price</label>
-            <input type="number" id="idInputEntry" placeholder="0.00" step="0.01" min="0" />
+            <input type="number" id="idInputEntry" placeholder="0.00" step="0.01" min="0" inputmode="decimal" />
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
             <label for="idInputExit" id="idExitLabel">Sell Price</label>
-            <input type="number" id="idInputExit" placeholder="0.00" step="0.01" min="0" />
+            <input type="number" id="idInputExit" placeholder="0.00" step="0.01" min="0" inputmode="decimal" />
           </div>
           <div class="form-group">
             <label>Gross P/L</label>
@@ -554,7 +581,7 @@
         <p id="withdrawMaxLabel" class="id-withdraw-max"></p>
         <div class="form-group">
           <label for="withdrawAmountInput">Amount (₹)</label>
-          <input type="number" id="withdrawAmountInput" placeholder="0.00" step="0.01" min="0" />
+          <input type="number" id="withdrawAmountInput" placeholder="0.00" step="0.01" min="0" inputmode="decimal" />
         </div>
         <div class="form-group">
           <label for="withdrawNoteInput">Note (optional)</label>
@@ -592,7 +619,7 @@
       <div class="modal-body">
         <div class="form-group">
           <label for="depositAmountInput">Amount (₹)</label>
-          <input type="number" id="depositAmountInput" placeholder="0.00" step="0.01" min="0" />
+          <input type="number" id="depositAmountInput" placeholder="0.00" step="0.01" min="0" inputmode="decimal" />
         </div>
         <div class="form-group">
           <label for="depositNoteInput">Note (optional)</label>
@@ -637,7 +664,7 @@
         </div>
         <div class="form-group">
           <label for="swingCapAmountInput">Amount (₹)</label>
-          <input type="number" id="swingCapAmountInput" placeholder="0" min="0" />
+          <input type="number" id="swingCapAmountInput" placeholder="0" min="0" inputmode="decimal" />
         </div>
         <div class="form-group">
           <label for="swingCapDateInput">Date</label>
@@ -668,6 +695,218 @@
       </div>
     </div>
   </div>
+
+  <!-- ── Settings Drawer ──────────────────────────────────────────────────── -->
+  <div id="settingsBackdrop" class="settings-backdrop hidden"></div>
+  <aside id="settingsDrawer" class="settings-drawer hidden">
+    <div class="settings-header">
+      <span class="settings-title">Settings</span>
+      <button class="settings-close" id="settingsCloseBtn">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="settings-body">
+
+      <!-- App -->
+      <div class="st-section">
+        <div class="st-section-title">App</div>
+        <div class="st-item">
+          <div class="st-item-label">
+            <span>Nickname</span>
+            <span class="st-item-sub">Shown in the header</span>
+          </div>
+          <input type="text" id="stNickname" class="st-input" placeholder="NK's Investments" maxlength="24" />
+        </div>
+        <div class="st-item">
+          <div class="st-item-label">
+            <span>Startup Tab</span>
+            <span class="st-item-sub">First page on login</span>
+          </div>
+          <select id="stStartupPage" class="st-select">
+            <option value="portfolio">Swing</option>
+            <option value="intraday">Intraday</option>
+            <option value="research">Research</option>
+            <option value="parttime">Part-Time</option>
+            <option value="networth">Net Worth</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Prices -->
+      <div class="st-section">
+        <div class="st-section-title">Live Prices</div>
+        <div class="st-item">
+          <div class="st-item-label">
+            <span>Auto-refresh</span>
+            <span class="st-item-sub">Fetch prices in market hours</span>
+          </div>
+          <label class="st-toggle">
+            <input type="checkbox" id="stLivePrices" checked />
+            <span class="st-slider"></span>
+          </label>
+        </div>
+        <div class="st-item" id="stRefreshRow">
+          <div class="st-item-label">
+            <span>Refresh every</span>
+            <span class="st-item-sub">During market hours</span>
+          </div>
+          <div class="st-chips" id="stRefreshChips">
+            <button class="st-chip active" data-ms="5000">5s</button>
+            <button class="st-chip" data-ms="10000">10s</button>
+            <button class="st-chip" data-ms="30000">30s</button>
+            <button class="st-chip" data-ms="60000">1m</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Appearance -->
+      <div class="st-section">
+        <div class="st-section-title">Appearance</div>
+        <div class="st-item">
+          <div class="st-item-label">
+            <span>Accent color</span>
+            <span class="st-item-sub">Theme highlight color</span>
+          </div>
+          <div class="st-swatches" id="stAccentSwatches">
+            <button class="st-swatch active" data-color="orange"  style="background:#F97316" title="Orange"></button>
+            <button class="st-swatch"        data-color="blue"    style="background:#3B82F6" title="Blue"></button>
+            <button class="st-swatch"        data-color="purple"  style="background:#8B5CF6" title="Purple"></button>
+            <button class="st-swatch"        data-color="teal"    style="background:#14B8A6" title="Teal"></button>
+            <button class="st-swatch"        data-color="rose"    style="background:#F43F5E" title="Rose"></button>
+            <button class="st-swatch"        data-color="emerald" style="background:#10B981" title="Emerald"></button>
+          </div>
+        </div>
+        <div class="st-item">
+          <div class="st-item-label">
+            <span>Table density</span>
+            <span class="st-item-sub">Trade row size</span>
+          </div>
+          <div class="st-chips" id="stDensityChips">
+            <button class="st-chip active" data-density="default">Default</button>
+            <button class="st-chip"        data-density="compact">Compact</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trading -->
+      <div class="st-section">
+        <div class="st-section-title">Trading</div>
+        <div class="st-item">
+          <div class="st-item-label">
+            <span>Brokerage fee</span>
+            <span class="st-item-sub">% per trade — shown in sell preview</span>
+          </div>
+          <div class="st-inline-input">
+            <input type="number" id="stBrokerage" class="st-input st-input-sm" placeholder="0.03" min="0" max="5" step="0.001" />
+            <span class="st-unit">%</span>
+          </div>
+        </div>
+        <div class="st-item">
+          <div class="st-item-label">
+            <span>Loss alert</span>
+            <span class="st-item-sub">Highlight trades losing more than this</span>
+          </div>
+          <div class="st-inline-input">
+            <input type="number" id="stLossAlert" class="st-input st-input-sm" placeholder="5" min="0" max="100" step="0.5" />
+            <span class="st-unit">%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Security -->
+      <div class="st-section">
+        <div class="st-section-title">Security</div>
+        <div class="st-item">
+          <div class="st-item-label">
+            <span>Auto-logout</span>
+            <span class="st-item-sub">After inactivity</span>
+          </div>
+          <div class="st-chips" id="stIdleChips">
+            <button class="st-chip active" data-idle="0">Off</button>
+            <button class="st-chip" data-idle="1800000">30m</button>
+            <button class="st-chip" data-idle="3600000">1h</button>
+            <button class="st-chip" data-idle="14400000">4h</button>
+          </div>
+        </div>
+        <div class="st-item st-item-action">
+          <div class="st-item-label">
+            <span>Change password</span>
+            <span class="st-item-sub">Update your login</span>
+          </div>
+          <button class="st-action-btn" id="stChangePwBtn">Change</button>
+        </div>
+        <div id="stChangePwForm" class="st-pw-form hidden">
+          <input type="password" id="stNewPw" class="st-input" placeholder="New password" autocomplete="new-password" />
+          <input type="password" id="stConfirmPw" class="st-input" placeholder="Confirm password" autocomplete="new-password" />
+          <div class="st-pw-actions">
+            <button class="btn-cancel st-pw-cancel" id="stPwCancelBtn">Cancel</button>
+            <button class="btn-primary" id="stPwSaveBtn">Save password</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Defaults -->
+      <div class="st-section">
+        <div class="st-section-title">Platform Defaults</div>
+        <div class="st-item">
+          <div class="st-item-label">
+            <span>Swing default</span>
+            <span class="st-item-sub">Active fund on startup</span>
+          </div>
+          <select id="stSwingFund" class="st-select">
+            <option value="zerodha">Zerodha</option>
+            <option value="groww">Groww</option>
+            <option value="dhan">Dhan</option>
+          </select>
+        </div>
+        <div class="st-item">
+          <div class="st-item-label">
+            <span>Intraday default</span>
+            <span class="st-item-sub">Active fund on startup</span>
+          </div>
+          <select id="stIntradayFund" class="st-select">
+            <option value="zerodha">Zerodha</option>
+            <option value="groww">Groww</option>
+            <option value="dhan">Dhan</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Data -->
+      <div class="st-section">
+        <div class="st-section-title">Data</div>
+        <div class="st-item st-item-action">
+          <div class="st-item-label">
+            <span>Export Swing trades</span>
+            <span class="st-item-sub">Current fund as CSV</span>
+          </div>
+          <button class="st-action-btn" id="stExportSwing">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export
+          </button>
+        </div>
+        <div class="st-item st-item-action">
+          <div class="st-item-label">
+            <span>Export Intraday log</span>
+            <span class="st-item-sub">All funds as CSV</span>
+          </div>
+          <button class="st-action-btn" id="stExportIntraday">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export
+          </button>
+        </div>
+      </div>
+
+      <!-- About -->
+      <div class="st-section st-about">
+        <div class="st-section-title">About</div>
+        <div class="st-about-row"><span>Version</span><span class="st-about-val">v2.0</span></div>
+        <div class="st-about-row"><span>Built for</span><span class="st-about-val" id="stAboutName">NK</span></div>
+        <div class="st-about-row"><span>Stack</span><span class="st-about-val">Firebase · Cloudflare</span></div>
+      </div>
+
+    </div>
+  </aside>
 
   <!-- ── Mobile Bottom Nav ─────────────────────────────────────────────────── -->
   <nav class="mobile-bottom-nav" id="mobileBottomNav">
@@ -703,7 +942,7 @@
       <div class="modal-body">
         <div class="form-group">
           <label for="pttInitBalInput">Starting balance in your account (€)</label>
-          <input type="number" id="pttInitBalInput" placeholder="0.00" step="0.01" min="0" />
+          <input type="number" id="pttInitBalInput" placeholder="0.00" step="0.01" min="0" inputmode="decimal" />
         </div>
       </div>
       <div class="modal-footer">
@@ -716,8 +955,31 @@
   <!-- ── Mobile FAB ──────────────────────────────────────────────────────── -->
   <button class="fab-add hidden" id="fabAdd">+ Add Trade</button>
 
+  <!-- ── PWA Install Prompt ─────────────────────────────────────────────── -->
+  <div id="pwaInstallBanner" class="pwa-banner hidden">
+    <div class="pwa-banner-icon">
+      <img src="icons/icon-512.svg" width="40" height="40" alt="App icon" />
+    </div>
+    <div class="pwa-banner-text">
+      <div class="pwa-banner-title">Install Trade Tracker</div>
+      <div class="pwa-banner-sub">Add to Home Screen for app experience</div>
+    </div>
+    <button class="pwa-install-btn" id="pwaInstallBtn">Install</button>
+    <button class="pwa-dismiss-btn" id="pwaDismissBtn" aria-label="Dismiss">✕</button>
+  </div>
+
   <!-- ── Scripts (app.js imports everything else) ──────────────────────── -->
   <script type="module" src="app.js"></script>
+
+  <!-- ── Service Worker registration ───────────────────────────────────── -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/Investments/sw.js', { scope: '/Investments/' })
+          .catch(() => {}); // fail silently if offline or not served over HTTPS
+      });
+    }
+  </script>
 
 </body>
 </html>

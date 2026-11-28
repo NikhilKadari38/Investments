@@ -202,6 +202,7 @@ function _buildDateGroup(date, trades) {
       inp.type         = "number";
       inp.placeholder  = "Enter ₹ received";
       inp.step         = "0.01";
+      inp.inputMode    = "decimal";
       inp.dataset.date = date;
       if (actual !== undefined) inp.value = actual;
       const inpWrap = document.createElement("div");

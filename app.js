@@ -45,6 +45,8 @@ document.addEventListener("click", (e) => {
   html.setAttribute("data-theme", next);
   localStorage.setItem("nktt_theme", next);
   e.target.textContent = next === "dark" ? "🌙" : "☀️";
+  const savedAcc = localStorage.getItem("st_accentColor");
+  if (savedAcc && typeof _applyAccentColor !== "undefined") _applyAccentColor(savedAcc);
 });
 
 // ─── Auth ─────────────────────────────────────────────────────────────────────
@@ -91,6 +93,8 @@ async function _showApp() {
   _applyFund();
   initResearch(trades, currentFund);
   _initAIMonitor();
+  _initSettings();
+  _applyUrlPage();
 }
 
 // ─── SPA Router (hash-based) ─────────────────────────────────────────────────
@@ -182,6 +186,11 @@ function _initRouter() {
   }
 
   window.addEventListener("hashchange", () => _showPage(_getCurrentPage()));
+  // If no hash set, honour startup page preference
+  if (!location.hash || location.hash === "#" || location.hash === "#Swing") {
+    const startPage = localStorage.getItem("st_startupPage") || "portfolio";
+    _navigateTo(startPage);
+  }
   _showPage(_getCurrentPage());
 
   // Intraday platform picker — only updates intraday fund, never touches portfolio
@@ -576,6 +585,12 @@ function _renderTable() {
     const plPct   = isClosed ? trade.plPercent  : unrealPct;
     const plClass = plVal > 0 ? "profit" : plVal < 0 ? "loss" : "";
 
+    // Loss alert highlight
+    const lossThreshold = parseFloat(localStorage.getItem("st_lossAlert") || "0");
+    if (!isClosed && lossThreshold > 0 && plPct !== null && plPct < -lossThreshold) {
+      tr.classList.add("row-loss-alert");
+    }
+
     const liveCell = trade.livePrice
       ? '<span class="live-val">' + _fmt(trade.livePrice) + '</span>'
       : '<span class="dash-val">–</span>';
@@ -599,6 +614,7 @@ function _renderTable() {
       '<td class="td-symbol">' +
         '<span class="sym-badge">' + trade.symbol + '</span>' +
         (trade.exchange ? '<span class="exch-tag">' + trade.exchange + '</span>' : '') +
+        (trade.mtf ? '<span class="mtf-badge">MTF ' + trade.leverage + 'x</span>' : '') +
       '</td>' +
       '<td class="td-mono">'   + trade.shares + '</td>' +
       '<td class="td-mono">'   + _fmt(trade.buyPrice) + '</td>' +
@@ -704,6 +720,12 @@ function _renderCards(filtered) {
     }
     const plClass = plVal > 0 ? "profit" : plVal < 0 ? "loss" : "";
 
+    // Loss alert highlight
+    const _lossThresh = parseFloat(localStorage.getItem("st_lossAlert") || "0");
+    if (!isClosed && _lossThresh > 0 && plPct !== null && plPct < -_lossThresh) {
+      card.classList.add("card-loss-alert");
+    }
+
     const sellBtn = isClosed
       ? ""
       : '<button class="tc-sell-btn" data-id="' + trade.id + '">Sell</button>';
@@ -713,6 +735,7 @@ function _renderCards(filtered) {
         '<div class="tc-symbol">' +
           '<span class="sym-badge">' + trade.symbol + '</span>' +
           (trade.exchange ? '<span class="exch-tag">' + trade.exchange + '</span>' : '') +
+          (trade.mtf ? '<span class="mtf-badge">MTF ' + trade.leverage + 'x</span>' : '') +
           '<span class="status-badge ' + trade.status + '">' + (isClosed ? "Closed" : "Open") + '</span>' +
         '</div>' +
         '<div class="tc-actions">' +
@@ -723,6 +746,7 @@ function _renderCards(filtered) {
         '<div class="tc-field"><span class="tc-label">Shares</span><span class="tc-val">' + trade.shares + '</span></div>' +
         '<div class="tc-field"><span class="tc-label">Buy Price</span><span class="tc-val">' + _fmt(trade.buyPrice) + '</span></div>' +
         '<div class="tc-field"><span class="tc-label">Invested</span><span class="tc-val">' + _fmt(trade.investedAmount) + '</span></div>' +
+        (trade.mtf && trade.leverage > 1 ? '<div class="tc-field"><span class="tc-label">Own Capital</span><span class="tc-val" style="color:#7C3AED">' + _fmt(trade.investedAmount / trade.leverage) + '</span></div>' : '') +
         '<div class="tc-field"><span class="tc-label">Live Price</span><span class="tc-val live">' + (trade.livePrice ? _fmt(trade.livePrice) : "–") + '</span></div>' +
         '<div class="tc-field"><span class="tc-label">Day Change</span><span class="tc-val ' + (trade.status === "open" && trade.dayChangePct !== null && trade.dayChangePct !== undefined ? (trade.dayChangePct >= 0 ? "profit" : "loss") : "") + '">' + (trade.status === "open" && trade.dayChangePct !== null && trade.dayChangePct !== undefined ? (trade.dayChangePct >= 0 ? "+" : "") + trade.dayChangePct + "%" : "–") + '</span></div>' +
         '<div class="tc-field"><span class="tc-label">Returns</span><span class="tc-val ' + plClass + '">' + (plVal !== null ? _fmt(plVal) : "–") + '</span></div>' +
@@ -775,6 +799,20 @@ _autoSlashDate($("inputBuyDate"));
 _autoSlashDate($("sellDateInput"));
 
 // ─── Add Trade Modal ──────────────────────────────────────────────────────────
+// ─── MTF State ───────────────────────────────────────────────────────────────
+function _getMTFLeverage() {
+  return parseFloat($("inputLeverage")?.value) || 1;
+}
+
+function _updateMTFOwnCap() {
+  const s   = parseFloat($("inputShares").value) || 0;
+  const p   = parseFloat($("inputBuyPrice").value) || 0;
+  const lev = _getMTFLeverage();
+  const full = s * p;
+  $("mtfOwnCapDisplay").value = (full > 0 && $("inputMTF").checked && lev > 1)
+    ? _fmt(full / lev) : "";
+}
+
 // ─── Swing Capital Modal Bindings ────────────────────────────────────────────
 $("swingCapModal")?.querySelectorAll(".cap-type-btn").forEach(btn => {
   btn.addEventListener("click", () => {
@@ -802,9 +840,11 @@ $("addTradeBtn").addEventListener("click", () => {
 
 function _closeAddModal() {
   $("addTradeModal").classList.add("hidden");
-  ["inputSymbol","inputShares","inputBuyPrice","inputInvested"].forEach((id) => { $(id).value = ""; });
-  $("inputExchange").value     = "auto";
-  $("inputBuyDate").value = _todayDMY();
+  ["inputSymbol","inputShares","inputBuyPrice","inputInvested","mtfOwnCapDisplay","inputLeverage"].forEach((id) => { $(id).value = ""; });
+  $("inputExchange").value = "auto";
+  $("inputBuyDate").value  = _todayDMY();
+  $("inputMTF").checked    = false;
+  $("mtfFields").classList.add("hidden");
 }
 
 $("closeAddModal").addEventListener("click",  _closeAddModal);
@@ -816,8 +856,19 @@ $("addTradeModal").addEventListener("click",  (e) => { if (e.target === $("addTr
     const s = parseFloat($("inputShares").value) || 0;
     const p = parseFloat($("inputBuyPrice").value) || 0;
     $("inputInvested").value = (s > 0 && p > 0) ? _fmt(s * p) : "";
+    _updateMTFOwnCap();
   });
 });
+
+// MTF toggle
+$("inputMTF").addEventListener("change", () => {
+  const on = $("inputMTF").checked;
+  $("mtfFields").classList.toggle("hidden", !on);
+  _updateMTFOwnCap();
+});
+
+// MTF leverage input
+$("inputLeverage")?.addEventListener("input", _updateMTFOwnCap);
 
 $("confirmAddTrade").addEventListener("click", async () => {
   const symbol   = $("inputSymbol").value.trim().toUpperCase();
@@ -831,6 +882,8 @@ $("confirmAddTrade").addEventListener("click", async () => {
 
   const exchange       = exchSel === "auto" ? null : exchSel;
   const investedAmount = shares * buyPrice;
+  const isMTF    = $("inputMTF").checked;
+  const leverage = isMTF ? _getMTFLeverage() : null;
 
   const btn = $("confirmAddTrade");
   btn.textContent = "Adding...";
@@ -839,6 +892,7 @@ $("confirmAddTrade").addEventListener("click", async () => {
   try {
     const data = {
       symbol, exchange, shares, buyPrice, buyDate, investedAmount, fund: currentFund,
+      mtf: isMTF, leverage,
       sellShares: null, sellPrice: null, sellDate: null,
       sellAmount: null, returns: null, plPercent: null, livePrice: null,
       status: "open", createdAt: serverTimestamp()
@@ -898,14 +952,19 @@ $("sellModal").addEventListener("click", (e) => { if (e.target === $("sellModal"
     $("sellAmountInput").value = (amt > 0) ? _fmt(amt) : "";
     if (ss > 0 && sp > 0) {
       const invested  = ss * trade.buyPrice;
-      const returns   = amt - invested;
+      const brokeragePct = parseFloat(localStorage.getItem("st_brokerage") || "0");
+      const brokerage = brokeragePct > 0 ? (amt + invested) * (brokeragePct / 100) : 0;
+      const returns   = amt - invested - brokerage;
       const pct       = (returns / invested) * 100;
       const cls       = returns >= 0 ? "profit" : "loss";
+      const brokerageHtml = brokerage > 0
+        ? '<div class="preview-note">Brokerage: –' + _fmt(brokerage) + ' (' + brokeragePct + '%)</div>'
+        : "";
       const partial   = ss < trade.shares
         ? '<div class="preview-note">' + (trade.shares - ss) + ' shares will remain open</div>'
         : "";
       $("sellPreview").innerHTML =
-        '<div class="preview-box ' + cls + '">Returns: ' + _fmt(returns) + '&nbsp;&nbsp;(' + _fmtPct(pct) + ')' + partial + '</div>';
+        '<div class="preview-box ' + cls + '">Returns: ' + _fmt(returns) + '&nbsp;&nbsp;(' + _fmtPct(pct) + ')' + brokerageHtml + partial + '</div>';
     } else {
       $("sellPreview").innerHTML = "";
     }
@@ -960,6 +1019,7 @@ $("confirmSell").addEventListener("click", async () => {
         symbol: trade.symbol, exchange: trade.exchange, fund: trade.fund,
         shares: remaining, buyPrice: trade.buyPrice, buyDate: trade.buyDate,
         investedAmount: remaining * trade.buyPrice,
+        mtf: trade.mtf || false, leverage: trade.leverage || null,
         sellShares: null, sellPrice: null, sellDate: null,
         sellAmount: null, returns: null, plPercent: null,
         livePrice: trade.livePrice ?? null,
@@ -1065,10 +1125,27 @@ function _updateSummary() {
   if (rPctEl)   rPctEl.textContent   = _fmtPct(realizedPct);
   if (realOval) realOval.className   = "sum-pl-oval " + (realized >= 0 ? "is-profit" : "is-loss");
 
-  // Available Funds
-  const freeFunds  = DEPOSITED + realized - activeInvested;
+  // Available Funds — MTF trades deduct only own capital contribution
+  const ownCapUsed = open.reduce((s, t) => {
+    return s + (t.mtf && t.leverage > 1 ? t.investedAmount / t.leverage : t.investedAmount);
+  }, 0);
+  const freeFunds  = DEPOSITED + realized - ownCapUsed;
   const freeEl     = $("sumFreeFunds");
   if (freeEl) freeEl.textContent = _fmt(freeFunds);
+
+  // MTF exposure line
+  const mtfOpen    = open.filter(t => t.mtf && t.leverage > 1);
+  const mtfExposure = mtfOpen.reduce((s, t) => s + t.investedAmount, 0);
+  const mtfBorrowed = mtfOpen.reduce((s, t) => s + (t.investedAmount - t.investedAmount / t.leverage), 0);
+  const mtfEl = $("sumMTFExposure");
+  if (mtfEl) {
+    if (mtfExposure > 0) {
+      mtfEl.innerHTML = `<span class="mtf-badge" style="font-size:10px">MTF</span> ₹${Number(mtfExposure).toLocaleString("en-IN")} exposure · ₹${Number(mtfBorrowed).toLocaleString("en-IN")} borrowed`;
+      mtfEl.style.display = "";
+    } else {
+      mtfEl.style.display = "none";
+    }
+  }
 
 
   // Update ticker
@@ -1442,14 +1519,17 @@ async function _refreshClosedPrices() {
 // Always fetches once on load. Then auto-refreshes every 5s during market hours.
 function _startPriceRefresh() {
   _refreshAllPrices();    // immediate fetch on load regardless of time
-  _refreshClosedPrices(); // closed trades: display-only, no calculations affected
+  _refreshClosedPrices();
   clearInterval(priceInterval);
+  const liveOn = localStorage.getItem("st_livePrices") !== "0";
+  if (!liveOn) return;
+  const ms = parseInt(localStorage.getItem("st_refreshMs") || "5000");
   priceInterval = setInterval(() => {
     if (_isMarketHours()) {
       _refreshAllPrices();
       _refreshClosedPrices();
     }
-  }, 5000);
+  }, ms);
 }
 
 // ─── Tara Chat ───────────────────────────────────────────────────────────────
@@ -1675,6 +1755,311 @@ function _toast(msg, type = "info") {
   }, 2600);
 }
 
+// ─── Settings ────────────────────────────────────────────────────────────────
+const SETTINGS_DEFAULTS = {
+  nickname:      "NK's Investments",
+  startupPage:   "portfolio",
+  livePrices:    true,
+  refreshMs:     5000,
+  swingFund:     "zerodha",
+  intradayFund:  "groww",
+};
+
+function _loadSettingsFromStorage() {
+  return {
+    nickname:     localStorage.getItem("st_nickname")     ?? SETTINGS_DEFAULTS.nickname,
+    startupPage:  localStorage.getItem("st_startupPage")  ?? SETTINGS_DEFAULTS.startupPage,
+    livePrices:   localStorage.getItem("st_livePrices")   !== "0",
+    refreshMs:    parseInt(localStorage.getItem("st_refreshMs") || SETTINGS_DEFAULTS.refreshMs),
+    swingFund:    localStorage.getItem("portfolioFund")   ?? SETTINGS_DEFAULTS.swingFund,
+    intradayFund: localStorage.getItem("intradayFund")    ?? SETTINGS_DEFAULTS.intradayFund,
+  };
+}
+
+// ─── Accent Colors ───────────────────────────────────────────────────────────
+const ACCENT_COLORS = {
+  orange:  { dark:'#F97316', ddim:'rgba(249,115,22,.12)', dglow:'rgba(249,115,22,.28)', light:'#EA6B00', ldim:'rgba(234,107,0,.10)', lglow:'rgba(234,107,0,.22)' },
+  blue:    { dark:'#3B82F6', ddim:'rgba(59,130,246,.12)',  dglow:'rgba(59,130,246,.28)',  light:'#2563EB', ldim:'rgba(37,99,235,.10)',  lglow:'rgba(37,99,235,.22)' },
+  purple:  { dark:'#8B5CF6', ddim:'rgba(139,92,246,.12)', dglow:'rgba(139,92,246,.28)', light:'#7C3AED', ldim:'rgba(124,58,237,.10)', lglow:'rgba(124,58,237,.22)' },
+  teal:    { dark:'#14B8A6', ddim:'rgba(20,184,166,.12)',  dglow:'rgba(20,184,166,.28)',  light:'#0D9488', ldim:'rgba(13,148,136,.10)', lglow:'rgba(13,148,136,.22)' },
+  rose:    { dark:'#F43F5E', ddim:'rgba(244,63,94,.12)',   dglow:'rgba(244,63,94,.28)',   light:'#E11D48', ldim:'rgba(225,29,72,.10)',  lglow:'rgba(225,29,72,.22)' },
+  emerald: { dark:'#10B981', ddim:'rgba(16,185,129,.12)',  dglow:'rgba(16,185,129,.28)',  light:'#059669', ldim:'rgba(5,150,105,.10)',  lglow:'rgba(5,150,105,.22)' },
+};
+
+function _applyAccentColor(key) {
+  const c = ACCENT_COLORS[key];
+  if (!c) return;
+  localStorage.setItem('st_accentColor', key);
+  const root = document.documentElement;
+  const dark = root.getAttribute('data-theme') !== 'light';
+  root.style.setProperty('--accent',      dark ? c.dark  : c.light);
+  root.style.setProperty('--accent-dim',  dark ? c.ddim  : c.ldim);
+  root.style.setProperty('--accent-glow', dark ? c.dglow : c.lglow);
+  root.style.setProperty('--live',        dark ? c.dark  : c.light);
+  root.style.setProperty('--live-dim',    dark ? c.ddim  : c.ldim);
+  document.querySelectorAll('.st-swatch').forEach(s =>
+    s.classList.toggle('active', s.dataset.color === key)
+  );
+}
+
+// ─── Auto-logout ─────────────────────────────────────────────────────────────
+let _lastActive = Date.now();
+let _idleCheckInterval = null;
+
+function _initAutoLogout() {
+  ['mousemove','keydown','touchstart','click'].forEach(evt =>
+    document.addEventListener(evt, () => { _lastActive = Date.now(); }, { passive: true })
+  );
+  clearInterval(_idleCheckInterval);
+  const ms = parseInt(localStorage.getItem('st_idleMs') || '0');
+  if (!ms) return;
+  _idleCheckInterval = setInterval(() => {
+    if (Date.now() - _lastActive > ms) {
+      sessionStorage.removeItem('nktt_ok');
+      clearInterval(priceInterval);
+      clearInterval(_idleCheckInterval);
+      location.reload();
+    }
+  }, 60000);
+}
+
+function _openSettings() {
+  const s = _loadSettingsFromStorage();
+
+  $("stNickname").value     = s.nickname === SETTINGS_DEFAULTS.nickname ? "" : s.nickname;
+  $("stStartupPage").value  = s.startupPage;
+  $("stLivePrices").checked = s.livePrices;
+
+  // Refresh chips
+  $("stRefreshChips")?.querySelectorAll(".st-chip").forEach(c =>
+    c.classList.toggle("active", parseInt(c.dataset.ms) === s.refreshMs)
+  );
+  $("stRefreshRow")?.classList.toggle("st-disabled", !s.livePrices);
+
+  // Accent swatches
+  const savedColor = localStorage.getItem("st_accentColor") || "orange";
+  document.querySelectorAll(".st-swatch").forEach(s =>
+    s.classList.toggle("active", s.dataset.color === savedColor)
+  );
+
+  // Density chips
+  const savedDensity = localStorage.getItem("st_density") || "default";
+  $("stDensityChips")?.querySelectorAll(".st-chip").forEach(c =>
+    c.classList.toggle("active", c.dataset.density === savedDensity)
+  );
+
+  // Brokerage & loss alert
+  const br = localStorage.getItem("st_brokerage") || "";
+  $("stBrokerage").value = br;
+  const la = localStorage.getItem("st_lossAlert") || "";
+  $("stLossAlert").value = la;
+
+  // Idle chips
+  const savedIdle = localStorage.getItem("st_idleMs") || "0";
+  $("stIdleChips")?.querySelectorAll(".st-chip").forEach(c =>
+    c.classList.toggle("active", c.dataset.idle === savedIdle)
+  );
+
+  $("stSwingFund").value    = s.swingFund;
+  $("stIntradayFund").value = s.intradayFund;
+
+  const displayName = s.nickname !== SETTINGS_DEFAULTS.nickname ? s.nickname.split("'")[0] : "NK";
+  $("stAboutName").textContent = displayName;
+
+  // Hide pw form
+  $("stChangePwForm")?.classList.add("hidden");
+  $("stNewPw").value = "";
+  $("stConfirmPw").value = "";
+
+  $("settingsDrawer")?.classList.remove("hidden");
+  $("settingsBackdrop")?.classList.remove("hidden");
+}
+
+function _closeSettings() {
+  $("settingsDrawer")?.classList.add("hidden");
+  $("settingsBackdrop")?.classList.add("hidden");
+}
+
+function _applyNickname(val) {
+  const name = val.trim() || SETTINGS_DEFAULTS.nickname;
+  localStorage.setItem("st_nickname", name);
+  const sub = document.querySelector(".logo-sub");
+  if (sub) sub.textContent = name;
+}
+
+function _applyLivePrices(enabled) {
+  localStorage.setItem("st_livePrices", enabled ? "1" : "0");
+  if (enabled) { _startPriceRefresh(); } else { clearInterval(priceInterval); }
+  $("stRefreshRow")?.classList.toggle("st-disabled", !enabled);
+}
+
+function _applyRefreshMs(ms) {
+  localStorage.setItem("st_refreshMs", ms);
+  _startPriceRefresh();
+}
+
+function _applyTableDensity(mode) {
+  localStorage.setItem("st_density", mode);
+  document.querySelector(".main-content")?.classList.toggle("st-compact", mode === "compact");
+}
+
+function _exportTradesCSV() {
+  const cols = ["Symbol","Exchange","Fund","Shares","Buy Price","Buy Date","Invested (₹)","Status","Sell Price","Sell Date","Sell Amount (₹)","Returns (₹)","P/L %","MTF","Leverage"];
+  const rows = trades.map(t => [
+    t.symbol, t.exchange||"", t.fund||"", t.shares, t.buyPrice,
+    t.buyDate||"", t.investedAmount?.toFixed(2)||"", t.status,
+    t.sellPrice||"", t.sellDate||"", t.sellAmount?.toFixed(2)||"",
+    t.returns?.toFixed(2)||"", t.plPercent?.toFixed(2)||"",
+    t.mtf ? "Yes" : "No", t.leverage||"",
+  ]);
+  const csv = [cols,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+  const a = Object.assign(document.createElement("a"), {
+    href: URL.createObjectURL(new Blob([csv],{type:"text/csv"})),
+    download: `swing_${currentFund}_${new Date().toISOString().slice(0,10)}.csv`
+  });
+  a.click(); URL.revokeObjectURL(a.href);
+  _toast("Swing trades exported!", "success");
+}
+
+async function _exportIntradayCSV() {
+  _toast("Fetching intraday data…", "success");
+  try {
+    const { collection: col, getDocs: gd, query: q, orderBy: ob } = await import("https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js");
+    const snap = await gd(q(col(db, "nktt_intraday"), ob("createdAt","asc")));
+    const cols = ["Symbol","Fund","Type","Shares","Buy Price","Sell Price","Date","Returns (₹)","P/L %","Notes"];
+    const rows = snap.docs.map(d => {
+      const t = d.data();
+      return [t.symbol||"", t.fund||"", t.type||"", t.shares||"", t.buyPrice||"",
+              t.sellPrice||"", t.date||"", t.returns?.toFixed(2)||"",
+              t.plPercent?.toFixed(2)||"", t.notes||""];
+    });
+    const csv = [cols,...rows].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\n");
+    const a = Object.assign(document.createElement("a"), {
+      href: URL.createObjectURL(new Blob([csv],{type:"text/csv"})),
+      download: `intraday_${new Date().toISOString().slice(0,10)}.csv`
+    });
+    a.click(); URL.revokeObjectURL(a.href);
+    _toast("Intraday exported!", "success");
+  } catch(e) { _toast("Export failed: " + e.message, "error"); }
+}
+
+async function _changePassword() {
+  const newPw  = $("stNewPw")?.value.trim();
+  const confPw = $("stConfirmPw")?.value.trim();
+  if (!newPw)             { _toast("Enter a new password.", "error"); return; }
+  if (newPw !== confPw)   { _toast("Passwords don't match.", "error"); return; }
+  if (newPw.length < 4)   { _toast("Password too short (min 4 chars).", "error"); return; }
+  const btn = $("stPwSaveBtn");
+  btn.textContent = "Saving…"; btn.disabled = true;
+  try {
+    const snap = await getDocs(collection(db, AUTH_COLLECTION));
+    let docId = null;
+    snap.forEach(d => { if (d.data().user === "nikhil") docId = d.id; });
+    if (!docId) throw new Error("Auth record not found");
+    await updateDoc(doc(db, AUTH_COLLECTION, docId), { password: newPw });
+    $("stChangePwForm")?.classList.add("hidden");
+    $("stNewPw").value = ""; $("stConfirmPw").value = "";
+    _toast("Password updated!", "success");
+  } catch(e) { _toast("Error: " + e.message, "error"); }
+  finally { btn.textContent = "Save password"; btn.disabled = false; }
+}
+
+function _initSettings() {
+  $("settingsBtn")?.addEventListener("click", _openSettings);
+  $("settingsCloseBtn")?.addEventListener("click", _closeSettings);
+  $("settingsBackdrop")?.addEventListener("click", _closeSettings);
+
+  // App
+  $("stNickname")?.addEventListener("blur", (e) => _applyNickname(e.target.value));
+  $("stNickname")?.addEventListener("keydown", (e) => { if (e.key === "Enter") _applyNickname(e.target.value); });
+  $("stStartupPage")?.addEventListener("change", (e) => {
+    localStorage.setItem("st_startupPage", e.target.value);
+    _toast("Startup tab saved.", "success");
+  });
+
+  // Prices
+  $("stLivePrices")?.addEventListener("change", (e) => _applyLivePrices(e.target.checked));
+  $("stRefreshChips")?.querySelectorAll(".st-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      $("stRefreshChips").querySelectorAll(".st-chip").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+      _applyRefreshMs(parseInt(chip.dataset.ms));
+    });
+  });
+
+  // Appearance — accent color
+  document.querySelectorAll(".st-swatch").forEach(sw => {
+    sw.addEventListener("click", () => _applyAccentColor(sw.dataset.color));
+  });
+  // Appearance — density
+  $("stDensityChips")?.querySelectorAll(".st-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      $("stDensityChips").querySelectorAll(".st-chip").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+      _applyTableDensity(chip.dataset.density);
+    });
+  });
+
+  // Trading — brokerage
+  $("stBrokerage")?.addEventListener("change", (e) => {
+    localStorage.setItem("st_brokerage", e.target.value);
+    _toast("Brokerage fee saved.", "success");
+  });
+  // Trading — loss alert
+  $("stLossAlert")?.addEventListener("change", (e) => {
+    localStorage.setItem("st_lossAlert", e.target.value);
+    _renderTable();
+    _toast("Loss alert threshold saved.", "success");
+  });
+
+  // Security — auto-logout
+  $("stIdleChips")?.querySelectorAll(".st-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      $("stIdleChips").querySelectorAll(".st-chip").forEach(c => c.classList.remove("active"));
+      chip.classList.add("active");
+      localStorage.setItem("st_idleMs", chip.dataset.idle);
+      _initAutoLogout();
+      _toast(chip.dataset.idle === "0" ? "Auto-logout off." : "Auto-logout set.", "success");
+    });
+  });
+  // Security — change password
+  $("stChangePwBtn")?.addEventListener("click", () => {
+    $("stChangePwForm")?.classList.toggle("hidden");
+    $("stNewPw")?.focus();
+  });
+  $("stPwCancelBtn")?.addEventListener("click", () => {
+    $("stChangePwForm")?.classList.add("hidden");
+    $("stNewPw").value = ""; $("stConfirmPw").value = "";
+  });
+  $("stPwSaveBtn")?.addEventListener("click", _changePassword);
+
+  // Defaults
+  $("stSwingFund")?.addEventListener("change", (e) => {
+    currentFund = e.target.value;
+    localStorage.setItem("portfolioFund", currentFund);
+    _applyFund();
+    _toast("Swing default updated.", "success");
+  });
+  $("stIntradayFund")?.addEventListener("change", (e) => {
+    intradayFund = e.target.value;
+    localStorage.setItem("intradayFund", intradayFund);
+    _toast("Intraday default updated.", "success");
+  });
+
+  // Data — exports
+  $("stExportSwing")?.addEventListener("click", _exportTradesCSV);
+  $("stExportIntraday")?.addEventListener("click", _exportIntradayCSV);
+
+  // Apply saved settings on load
+  const savedNick = localStorage.getItem("st_nickname");
+  if (savedNick) { const sub = document.querySelector(".logo-sub"); if (sub) sub.textContent = savedNick; }
+  const savedColor = localStorage.getItem("st_accentColor");
+  if (savedColor && savedColor !== "orange") _applyAccentColor(savedColor);
+  const savedDensity = localStorage.getItem("st_density");
+  if (savedDensity === "compact") _applyTableDensity("compact");
+  _initAutoLogout();
+}
+
 // ─── Startup ─────────────────────────────────────────────────────────────────
 // Always attach login listeners first — isolated so nothing can break them
 (function attachLoginListeners() {
@@ -1758,4 +2143,42 @@ function _daysHeldCell(trade) {
   const cls = days > 14 ? "days-warn" : days > 10 ? "days-caution" : "days-ok";
   return '<span class="days-held ' + cls + '">' + label + '</span>' +
     '<button class="btn-del" data-id="' + trade.id + '" title="Delete">✕</button>';
+}
+
+// ─── PWA Install Prompt ───────────────────────────────────────────────────────
+let _pwaPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  _pwaPrompt = e;
+  // Don't show if user dismissed before
+  if (sessionStorage.getItem("pwaDismissed")) return;
+  // Show banner after 2s so it doesn't interrupt login
+  setTimeout(() => {
+    $("pwaInstallBanner")?.classList.remove("hidden");
+  }, 2000);
+});
+
+$("pwaInstallBtn")?.addEventListener("click", async () => {
+  if (!_pwaPrompt) return;
+  $("pwaInstallBanner")?.classList.add("hidden");
+  _pwaPrompt.prompt();
+  const { outcome } = await _pwaPrompt.userChoice;
+  if (outcome === "accepted") {
+    _toast("App installed! Launch from your home screen.", "success");
+  }
+  _pwaPrompt = null;
+});
+
+$("pwaDismissBtn")?.addEventListener("click", () => {
+  $("pwaInstallBanner")?.classList.add("hidden");
+  sessionStorage.setItem("pwaDismissed", "1");
+});
+
+// ─── PWA Shortcut URL — ?page=<name> ─────────────────────────────────────────
+// Runs after login to honour shortcut URLs like ?page=intraday
+function _applyUrlPage() {
+  const params = new URLSearchParams(location.search);
+  const page   = params.get("page");
+  if (page) _navigateTo(page);
 }

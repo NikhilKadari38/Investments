@@ -259,6 +259,180 @@ a { color: var(--accent); text-decoration: none; }
 .btn-logout:hover { border-color: var(--accent); color: var(--accent); }
 
 /* ─────────────────────────────────────────────────────────────────────────────
+   SETTINGS DRAWER
+───────────────────────────────────────────────────────────────────────────── */
+.settings-backdrop {
+  position: fixed; inset: 0; z-index: 490;
+  background: rgba(0,0,0,.45);
+  animation: fadein .2s ease;
+}
+.settings-drawer {
+  position: fixed; top: 0; right: 0; bottom: 0; z-index: 500;
+  width: 340px; max-width: 100vw;
+  background: var(--surface);
+  border-left: 1px solid var(--card-border);
+  box-shadow: -8px 0 40px rgba(0,0,0,.22);
+  display: flex; flex-direction: column;
+  transform: translateX(0);
+  animation: slideInRight .22s cubic-bezier(.25,.46,.45,.94);
+}
+.settings-drawer.hidden,
+.settings-backdrop.hidden { display: none; }
+@keyframes slideInRight {
+  from { transform: translateX(100%); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+.settings-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 20px; border-bottom: 1px solid var(--card-border);
+  flex-shrink: 0;
+}
+.settings-title {
+  font-family: var(--ff-head); font-size: 13px; font-weight: 700;
+  letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-1);
+}
+.settings-close {
+  background: none; border: none; color: var(--text-3); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 6px; transition: all .15s;
+}
+.settings-close:hover { background: var(--accent-dim); color: var(--accent); }
+.settings-body {
+  flex: 1; overflow-y: auto; padding: 8px 0 32px;
+}
+/* Section */
+.st-section {
+  padding: 20px 20px 4px;
+  border-bottom: 1px solid var(--card-border);
+}
+.st-section:last-child { border-bottom: none; }
+.st-section-title {
+  font-family: var(--ff-head); font-size: 9px; font-weight: 700;
+  letter-spacing: 1.4px; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 14px;
+}
+/* Item row */
+.st-item {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; min-height: 48px; padding-bottom: 12px;
+}
+.st-item-label { display: flex; flex-direction: column; gap: 2px; }
+.st-item-label > span:first-child { font-size: 13px; font-weight: 500; color: var(--text-1); }
+.st-item-sub   { font-size: 11px; color: var(--text-3); }
+/* Input */
+.st-input {
+  width: 140px; background: var(--surface-2); border: 1px solid var(--card-border);
+  color: var(--text-1); border-radius: 8px; padding: 7px 10px; font-size: 13px;
+  outline: none; transition: border-color .15s; flex-shrink: 0;
+  font-family: var(--ff-ui);
+}
+.st-input:focus { border-color: var(--accent); }
+/* Select */
+.st-select {
+  width: 120px; background: var(--surface-2); border: 1px solid var(--card-border);
+  color: var(--text-1); border-radius: 8px; padding: 7px 10px; font-size: 13px;
+  outline: none; cursor: pointer; transition: border-color .15s; flex-shrink: 0;
+  font-family: var(--ff-ui);
+}
+.st-select:focus { border-color: var(--accent); }
+/* Toggle switch */
+.st-toggle { position: relative; display: inline-block; width: 44px; height: 24px; flex-shrink: 0; }
+.st-toggle input { opacity: 0; width: 0; height: 0; }
+.st-slider {
+  position: absolute; inset: 0; background: var(--surface-2);
+  border: 1px solid var(--card-border); border-radius: 24px; cursor: pointer;
+  transition: background .2s, border-color .2s;
+}
+.st-slider::before {
+  content: ""; position: absolute; height: 16px; width: 16px;
+  left: 3px; bottom: 3px; background: var(--text-3);
+  border-radius: 50%; transition: transform .2s, background .2s;
+}
+.st-toggle input:checked + .st-slider { background: var(--accent); border-color: var(--accent); }
+.st-toggle input:checked + .st-slider::before { transform: translateX(20px); background: #fff; }
+/* Refresh chips */
+.st-chips { display: flex; gap: 5px; flex-shrink: 0; }
+.st-chip {
+  padding: 5px 9px; border-radius: 6px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--card-border); background: var(--surface-2);
+  color: var(--text-2); cursor: pointer; transition: all .15s; font-family: var(--ff-mono);
+}
+.st-chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.st-chip:not(.active):hover { border-color: var(--accent); color: var(--accent); }
+/* Action button */
+.st-action-btn {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: 600;
+  border: 1px solid var(--card-border); background: var(--surface-2);
+  color: var(--text-1); cursor: pointer; transition: all .15s; flex-shrink: 0;
+  font-family: var(--ff-ui);
+}
+.st-action-btn:hover { border-color: var(--accent); color: var(--accent); }
+/* About */
+.st-about-row {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 12px; padding-bottom: 10px; color: var(--text-2);
+}
+.st-about-val { color: var(--text-1); font-weight: 500; font-family: var(--ff-mono); font-size: 11px; }
+.st-disabled { opacity: .4; pointer-events: none; }
+/* Accent color swatches */
+.st-swatches { display: flex; gap: 8px; flex-shrink: 0; }
+.st-swatch {
+  width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent;
+  cursor: pointer; transition: transform .15s, box-shadow .15s;
+  flex-shrink: 0; outline: none;
+}
+.st-swatch:hover { transform: scale(1.15); }
+.st-swatch.active {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px currentColor;
+  transform: scale(1.1);
+}
+/* Inline number+unit input */
+.st-inline-input { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.st-input-sm { width: 72px !important; }
+.st-unit { font-size: 12px; color: var(--text-3); font-family: var(--ff-mono); flex-shrink: 0; }
+/* Change password form */
+.st-pw-form {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 8px 0 12px; border-top: 1px solid var(--card-border); margin-top: -4px;
+}
+.st-pw-actions { display: flex; gap: 8px; justify-content: flex-end; padding-top: 2px; }
+.st-pw-cancel { font-size: 12px; padding: 6px 14px; }
+/* Compact table density */
+.st-compact .trade-table td, .st-compact .trade-table th { padding: 6px 8px; font-size: 11px; }
+.st-compact .sym-badge { font-size: 11px; padding: 2px 6px; }
+.st-compact .status-badge { font-size: 9px; padding: 2px 6px; }
+/* Loss alert row highlight */
+tr.row-loss-alert { box-shadow: inset 3px 0 0 var(--loss); }
+tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
+.card-loss-alert { border-left: 3px solid var(--loss) !important; }
+/* Mobile — settings becomes a bottom sheet */
+@media (max-width: 768px) {
+  .settings-drawer {
+    top: auto; left: 0; right: 0; bottom: 0;
+    width: 100vw; max-width: 100vw;
+    max-height: 92dvh;
+    border-left: none;
+    border-top: 1px solid var(--card-border);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -8px 40px rgba(0,0,0,.28);
+    animation: slideUpSettings .22s cubic-bezier(.25,.46,.45,.94);
+  }
+  @keyframes slideUpSettings {
+    from { transform: translateY(100%); opacity: 0; }
+    to   { transform: translateY(0);    opacity: 1; }
+  }
+  /* drag handle indicator */
+  .settings-header::before {
+    content: ''; display: block;
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    width: 36px; height: 4px; border-radius: 2px;
+    background: var(--border-2);
+  }
+  .settings-header { position: relative; }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
    MAIN LAYOUT
 ───────────────────────────────────────────────────────────────────────────── */
 .main-content { display: flex; flex: 1; overflow: hidden; }
@@ -778,6 +952,61 @@ a { color: var(--accent); text-decoration: none; }
   /* ─── Login ──────────────────────────────────────────────────────────────── */
   .login-overlay { align-items: center; padding: 20px; }
   .login-box { width: 100%; max-width: 360px; padding: 28px 22px; }
+
+  /* ─── Header: compact on mobile ──────────────────────────────────────────── */
+  .btn-logout .logout-text { display: none; }
+  .btn-logout::after { content: '⎋'; font-size: 16px; }
+  .btn-logout { padding: 6px 10px; min-width: 36px; display: flex; align-items: center; justify-content: center; }
+  .header-right { gap: 4px; }
+  .ai-header-btn { padding: 5px 10px; font-size: 10px; }
+
+  /* ─── Summary ─────────────────────────────────────────────────────────────── */
+  .sum-head { display: none; }
+
+  /* ─── Fund chips (swing + intraday) — horizontal scroll ──────────────────── */
+  .id-dep-chips {
+    display: flex; gap: 6px; overflow-x: auto; flex-wrap: nowrap;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px;
+  }
+  .id-dep-chips::-webkit-scrollbar { display: none; }
+  .id-dep-chips .dep-chip { flex-shrink: 0; }
+
+  /* ─── Touch targets — minimum 44px ───────────────────────────────────────── */
+  .btn-del {
+    min-width: 36px; min-height: 36px; display: flex;
+    align-items: center; justify-content: center;
+  }
+  .sort-toggle-btn { min-width: 36px; min-height: 36px; }
+  .tc-sell-btn { min-height: 46px; font-size: 13px; }
+
+  /* ─── Modal inputs — bigger tap area ─────────────────────────────────────── */
+  .modal input, .modal select, .modal textarea {
+    font-size: 16px !important; /* prevents iOS zoom on focus */
+    min-height: 44px;
+    padding: 10px 12px !important;
+  }
+  .form-label { font-size: 11px; margin-bottom: 4px; }
+
+  /* ─── MTF section in add modal ────────────────────────────────────────────── */
+  .mtf-toggle-row { margin-top: 4px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+  /* ─── Swing capital modal ─────────────────────────────────────────────────── */
+  .cap-type-toggle { width: 100%; }
+  .cap-type-btn { flex: 1; padding: 10px; font-size: 13px; }
+
+  /* ─── Summary hero capital chips ─────────────────────────────────────────── */
+  #swingCapChips {
+    overflow-x: auto; flex-wrap: nowrap;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  #swingCapChips::-webkit-scrollbar { display: none; }
+
+  /* ─── Settings drawer body scroll ────────────────────────────────────────── */
+  .settings-body { -webkit-overflow-scrolling: touch; }
+  .st-item { min-height: 52px; }
+  .st-chip { padding: 7px 11px; min-height: 36px; }
+  .st-action-btn { padding: 10px 16px; min-height: 42px; }
+  .st-swatch { width: 30px; height: 30px; }
 }
 
 /* ── Desktop: hide card view, show table ── */
@@ -1435,6 +1664,24 @@ a { color: var(--accent); text-decoration: none; }
 .platform-item.active { background: var(--accent-dim); color: var(--accent); }
 .platform-item + .platform-item { border-top: 1px solid var(--border); }
 /* Editable deposited capital */
+/* MTF exposure summary line */
+.sum-mtf-line {
+  font-size: 11px; color: var(--text-3); padding: 6px 2px;
+  display: flex; align-items: center; gap: 6px;
+}
+
+/* MTF badge on trade rows */
+.mtf-badge {
+  display: inline-block; font-size: 9px; font-weight: 700; letter-spacing: .5px;
+  background: #7C3AED; color: #fff; padding: 2px 6px; border-radius: 4px;
+  margin-left: 4px; text-transform: uppercase; vertical-align: middle;
+}
+/* MTF checkbox row in add modal */
+.mtf-toggle-row { margin-top: 2px; }
+.mtf-check-label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--text-1); }
+.mtf-checkbox { width: 15px; height: 15px; cursor: pointer; accent-color: #7C3AED; flex-shrink: 0; }
+
+
 /* Swing capital deposit/withdrawal type toggle */
 .cap-type-toggle {
   display: flex; gap: 6px;
@@ -3501,11 +3748,21 @@ a { color: var(--accent); text-decoration: none; }
 
 /* ── Responsive: intraday ───────────────────────────────────────────────────── */
 @media (max-width: 768px) {
-  .id-table th, .id-table td { padding: 6px 6px; font-size: 11px; }
-  .id-merged-cell { padding: 10px 10px !important; }
-  .id-actual-input { width: 90px; font-size: 11px; }
-  .id-mc-val, .id-charges-val { font-size: 12px; }
+  /* Horizontal scroll with sticky Symbol column */
+  .id-group { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .id-table { min-width: 540px; }
+  .id-table th:nth-child(2),
+  .id-table td:nth-child(2) {
+    position: sticky; left: 0; z-index: 2;
+    background: var(--surface-2);
+    box-shadow: 2px 0 6px rgba(0,0,0,.12);
+  }
+  .id-table th, .id-table td { padding: 8px 8px; font-size: 12px; }
+  .id-merged-cell { padding: 10px 10px !important; min-width: 100px; }
+  .id-actual-input { width: 90px; font-size: 12px; }
+  .id-mc-val, .id-charges-val { font-size: 13px; }
   .id-metrics-grid { grid-template-columns: 1fr 1fr; }
+  .id-group-header { position: sticky; left: 0; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -3938,3 +4195,64 @@ a { color: var(--accent); text-decoration: none; }
 }
 .nw-oth-del:hover { color: var(--loss); background: rgba(248,113,113,.1); }
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   PWA INSTALL BANNER
+───────────────────────────────────────────────────────────────────────────── */
+.pwa-banner {
+  position: fixed;
+  bottom: calc(70px + env(safe-area-inset-bottom, 0px) + 10px);
+  left: 12px; right: 12px;
+  z-index: 600;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 16px;
+  box-shadow: 0 4px 32px rgba(0,0,0,.4), 0 0 0 1px var(--accent-dim);
+  animation: pwaSlideUp .3s cubic-bezier(.25,.46,.45,.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.pwa-banner.hidden { display: none; }
+@keyframes pwaSlideUp {
+  from { transform: translateY(100%); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+.pwa-banner-icon { flex-shrink: 0; border-radius: 10px; overflow: hidden; }
+.pwa-banner-icon img { display: block; border-radius: 10px; }
+.pwa-banner-text { flex: 1; min-width: 0; }
+.pwa-banner-title {
+  font-family: var(--ff-head); font-size: 13px; font-weight: 700;
+  color: var(--text-1); letter-spacing: .2px;
+}
+.pwa-banner-sub { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+.pwa-install-btn {
+  flex-shrink: 0;
+  background: var(--accent); color: var(--text-inv);
+  border: none; border-radius: 10px;
+  font-family: var(--ff-head); font-weight: 700; font-size: 12px;
+  padding: 8px 16px; cursor: pointer;
+  transition: opacity .15s, transform .15s;
+  white-space: nowrap;
+}
+.pwa-install-btn:active { opacity: .82; transform: scale(.97); }
+.pwa-dismiss-btn {
+  flex-shrink: 0;
+  background: none; border: none;
+  color: var(--text-3); cursor: pointer;
+  font-size: 14px; padding: 4px 6px;
+  border-radius: 6px; transition: color .15s;
+  min-width: 28px; min-height: 28px;
+  display: flex; align-items: center; justify-content: center;
+}
+.pwa-dismiss-btn:hover { color: var(--text-1); }
+
+/* On desktop, the banner can float bottom-right instead */
+@media (min-width: 769px) {
+  .pwa-banner {
+    bottom: 24px; left: auto; right: 24px;
+    width: 320px;
+  }
+}
