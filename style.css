@@ -734,11 +734,16 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
 
   /* ─── Header ─────────────────────────────────────────────────────────────── */
   .header {
-    height: 56px;
-    padding: 0 16px;
+    height: calc(56px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-left: 16px;
+    padding-right: 16px;
+    padding-bottom: 0;
     gap: 10px;
     flex-shrink: 0;
     width: 100%;
+    align-items: flex-end;
+    padding-bottom: 8px;
   }
   .logo-sub    { display: none; }
   .logo-text   { font-size: 14px; }
