@@ -1,5 +1,5 @@
 // NK Trade Tracker — Service Worker
-const CACHE = "nktt-v2";
+const CACHE = "nktt-v3";
 const SHELL = [
   "/Investments/",
   "/Investments/index.html",
@@ -29,12 +29,14 @@ self.addEventListener("install", (e) => {
   );
 });
 
-// ── Activate: clean old caches ────────────────────────────────────────────────
+// ── Activate: clean old caches, then tell all pages to reload ─────────────────
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+      .then(() => self.clients.matchAll({ type: "window" }))
+      .then((clients) => clients.forEach((c) => c.postMessage({ type: "SW_UPDATED" })))
   );
 });
 

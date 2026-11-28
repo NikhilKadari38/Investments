@@ -955,6 +955,12 @@
   <!-- ── Mobile FAB ──────────────────────────────────────────────────────── -->
   <button class="fab-add hidden" id="fabAdd">+ Add Trade</button>
 
+  <!-- ── SW Update Banner ──────────────────────────────────────────────────── -->
+  <div id="swUpdateBanner" class="sw-update-banner hidden">
+    <span>🔄 Update available</span>
+    <button onclick="location.reload()">Reload</button>
+  </div>
+
   <!-- ── PWA Install Prompt ─────────────────────────────────────────────── -->
   <div id="pwaInstallBanner" class="pwa-banner hidden">
     <div class="pwa-banner-icon">
@@ -976,7 +982,21 @@
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/Investments/sw.js', { scope: '/Investments/' })
-          .catch(() => {}); // fail silently if offline or not served over HTTPS
+          .catch(() => {});
+      });
+      // When a new SW activates it sends SW_UPDATED — reload to get fresh files
+      navigator.serviceWorker.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'SW_UPDATED') {
+          // If user is not logged in, reload silently
+          const isLoggedIn = !!sessionStorage.getItem('nktt_ok');
+          if (!isLoggedIn) {
+            location.reload();
+            return;
+          }
+          // If logged in, show a tap-to-reload banner
+          const banner = document.getElementById('swUpdateBanner');
+          if (banner) banner.classList.remove('hidden');
+        }
       });
     }
   </script>

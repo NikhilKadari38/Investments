@@ -4201,6 +4201,31 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
 .nw-oth-del:hover { color: var(--loss); background: rgba(248,113,113,.1); }
 
 /* ─────────────────────────────────────────────────────────────────────────────
+   SW UPDATE BANNER
+───────────────────────────────────────────────────────────────────────────── */
+.sw-update-banner {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 60px);
+  left: 50%; transform: translateX(-50%);
+  z-index: 700;
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.35);
+  font-family: var(--ff-head); font-size: 13px; font-weight: 600;
+  color: var(--text-1); white-space: nowrap;
+}
+.sw-update-banner.hidden { display: none; }
+.sw-update-banner button {
+  background: var(--accent); color: var(--text-inv);
+  border: none; border-radius: 999px;
+  font-family: var(--ff-head); font-weight: 700; font-size: 12px;
+  padding: 5px 14px; cursor: pointer;
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
    PWA INSTALL BANNER
 ───────────────────────────────────────────────────────────────────────────── */
 .pwa-banner {
