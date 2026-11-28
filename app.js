@@ -455,7 +455,31 @@ function _initLeftDrawer() {
   const backdrop = $("leftDrawerBackdrop");
   if (!drawer) return;
 
+  // Track where the current summary came from so we can put it back
+  let _srParent = null, _srNext = null;
+
+  const moveSummaryIn = () => {
+    const pageMain = document.getElementById("page-" + _getCurrentPage());
+    if (!pageMain) return;
+    const sr   = pageMain.querySelector(".section-right");
+    const body = $("leftDrawerBody");
+    if (!sr || !body || body.contains(sr)) return;
+    _srParent = sr.parentNode;
+    _srNext   = sr.nextSibling;
+    body.innerHTML = "";
+    body.appendChild(sr);
+  };
+
+  const moveSummaryOut = () => {
+    const body = $("leftDrawerBody");
+    if (!body || !_srParent) return;
+    const sr = body.querySelector(".section-right");
+    if (sr) _srParent.insertBefore(sr, _srNext || null);
+    _srParent = null; _srNext = null;
+  };
+
   const openDrawer = () => {
+    moveSummaryIn();
     drawer.classList.add("open");
     backdrop.classList.remove("hidden");
     requestAnimationFrame(() => backdrop.classList.add("open"));
@@ -464,7 +488,7 @@ function _initLeftDrawer() {
   const closeDrawer = () => {
     drawer.classList.remove("open");
     backdrop.classList.remove("open");
-    setTimeout(() => backdrop.classList.add("hidden"), 260);
+    setTimeout(() => { backdrop.classList.add("hidden"); moveSummaryOut(); }, 260);
     document.body.style.overflow = "";
   };
 
@@ -472,16 +496,14 @@ function _initLeftDrawer() {
   $("leftDrawerClose")?.addEventListener("click", closeDrawer);
   backdrop.addEventListener("click", closeDrawer);
 
+  // Close drawer on any bottom-nav link tap (page switch)
+  document.querySelectorAll(".mob-nav-link").forEach(a => a.addEventListener("click", () => {
+    if (drawer.classList.contains("open")) closeDrawer();
+  }));
+
   // Wire drawer Settings + Logout buttons
   $("ldSettingsBtn")?.addEventListener("click", () => { closeDrawer(); setTimeout(_openSettings, 280); });
   $("ldLogoutBtn")?.addEventListener("click",   () => { closeDrawer(); setTimeout(() => $("logoutBtn")?.click(), 280); });
-
-  // Move .section-right into drawer body on mobile
-  if (window.innerWidth <= 768) {
-    const sr   = document.querySelector(".section-right");
-    const body = $("leftDrawerBody");
-    if (sr && body && !body.contains(sr)) body.appendChild(sr);
-  }
 }
 
 function _initMobile() {
