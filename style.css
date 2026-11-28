@@ -724,14 +724,15 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
   body { overflow: hidden; width: 100%; height: 100%; -webkit-text-size-adjust: 100%; touch-action: pan-y; }
   * { box-sizing: border-box; }
 
-  /* ─── App shell: fixed header + scrollable body + fixed bottom nav ───────── */
+  /* ─── App shell: fixed to viewport so iOS has nothing to pan ────────────── */
   .app {
+    position: fixed;
+    top: 0; left: 0;
     display: flex;
     flex-direction: column;
-    height: 100dvh;       /* dynamic viewport — accounts for mobile browser chrome */
-    overflow: hidden;
     width: 100%;
-    touch-action: pan-y;  /* prevent iOS horizontal viewport panning */
+    height: 100%;
+    overflow: hidden;
   }
 
   /* ─── Header ─────────────────────────────────────────────────────────────── */
@@ -967,8 +968,10 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
   /* ─── Research page ──────────────────────────────────────────────────────── */
   .research-page { overflow-y: auto; height: auto; display: block; }
   .research-split { flex-direction: column; overflow: visible; }
-  .res-left  { overflow: visible; border-right: none; border-bottom: 1px solid var(--card-border); padding: 16px 14px 20px; }
-  .res-right { overflow: visible; padding: 16px 14px calc(65px + env(safe-area-inset-bottom, 0px) + 16px); }
+  .res-left  { overflow: visible; border-right: none; border-bottom: 1px solid var(--card-border); padding: 16px 14px 20px; width: 100%; }
+  .res-right { overflow: visible; padding: 16px 14px calc(65px + env(safe-area-inset-bottom, 0px) + 16px); width: 100%; flex: none; }
+  .res-top-search { min-width: 0; width: 100%; }
+  .res-top-search input { width: 100%; }
 
   /* ─── Login ──────────────────────────────────────────────────────────────── */
   .login-overlay { align-items: center; padding: 20px; }
