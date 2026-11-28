@@ -1036,23 +1036,21 @@
   <!-- ── Service Worker registration ───────────────────────────────────── -->
   <script>
     if ('serviceWorker' in navigator) {
+      // Note whether a SW was already controlling this page before registration
+      const hadController = !!navigator.serviceWorker.controller;
+
+      // controllerchange fires when a new SW claims the page — most reliable update signal
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hadController) return; // first-ever install, not an update
+        const isLoggedIn = !!sessionStorage.getItem('nktt_ok');
+        if (!isLoggedIn) { location.reload(); return; }
+        const banner = document.getElementById('swUpdateBanner');
+        if (banner) banner.classList.remove('hidden');
+      });
+
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/Investments/sw.js', { scope: '/Investments/' })
           .catch(() => {});
-      });
-      // When a new SW activates it sends SW_UPDATED — reload to get fresh files
-      navigator.serviceWorker.addEventListener('message', (e) => {
-        if (e.data && e.data.type === 'SW_UPDATED') {
-          // If user is not logged in, reload silently
-          const isLoggedIn = !!sessionStorage.getItem('nktt_ok');
-          if (!isLoggedIn) {
-            location.reload();
-            return;
-          }
-          // If logged in, show a tap-to-reload banner
-          const banner = document.getElementById('swUpdateBanner');
-          if (banner) banner.classList.remove('hidden');
-        }
       });
     }
   </script>
