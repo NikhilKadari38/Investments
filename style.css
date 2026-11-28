@@ -2262,7 +2262,7 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
 }
 
 /* ── Mobile Bottom Nav (desktop: hidden; mobile rules live in @media block above) ── */
-.mobile-bottom-nav { display: none; }
+@media (min-width: 769px) { .mobile-bottom-nav { display: none; } }
 
 /* ── INTRADAY MODULE ─────────────────────────────────────────────────────────── */
 
@@ -4228,7 +4228,7 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
    MOBILE LEFT DRAWER
 ───────────────────────────────────────────────────────────────────────────── */
 /* hamburger hidden on desktop */
-.mob-hamburger { display: none; }
+@media (min-width: 769px) { .mob-hamburger { display: none; } }
 
 .ld-backdrop {
   position: fixed; inset: 0; z-index: 450;
