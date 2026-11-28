@@ -1049,8 +1049,12 @@
       });
 
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('/Investments/sw.js', { scope: '/Investments/' })
-          .catch(() => {});
+        navigator.serviceWorker.register('/Investments/sw.js', {
+          scope: '/Investments/',
+          updateViaCache: 'none'   /* always fetch sw.js fresh — bypass HTTP cache on iOS PWA */
+        }).then(reg => {
+          reg.update();            /* force update check on every page load */
+        }).catch(() => {});
       });
     }
   </script>

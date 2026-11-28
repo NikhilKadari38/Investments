@@ -720,7 +720,8 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
 @media (max-width: 768px) {
 
   /* ─── Global mobile base ─────────────────────────────────────────────────── */
-  html, body { overflow-x: clip; -webkit-text-size-adjust: 100%; }
+  html { overflow: hidden; height: 100%; }
+  body { overflow: hidden; height: 100%; -webkit-text-size-adjust: 100%; }
   * { box-sizing: border-box; }
 
   /* ─── App shell: fixed header + scrollable body + fixed bottom nav ───────── */
@@ -730,6 +731,7 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
     height: 100dvh;       /* dynamic viewport — accounts for mobile browser chrome */
     overflow: hidden;
     width: 100%;
+    touch-action: pan-y;  /* prevent iOS horizontal viewport panning */
   }
 
   /* ─── Header ─────────────────────────────────────────────────────────────── */
@@ -770,7 +772,7 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
   }
 
   /* ─── Summary panel — hidden from main content; lives in left drawer ──────── */
-  .section-right { display: none; }
+  .section-right { display: none !important; }
   /* When inside the drawer, show it */
   .ld-body .section-right {
     display: flex !important;
