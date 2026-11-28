@@ -720,8 +720,8 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
 @media (max-width: 768px) {
 
   /* ─── Global mobile base ─────────────────────────────────────────────────── */
-  html { overflow: hidden; height: 100%; }
-  body { overflow: hidden; height: 100%; -webkit-text-size-adjust: 100%; }
+  html { overflow: hidden; width: 100%; height: 100%; }
+  body { overflow: hidden; width: 100%; height: 100%; -webkit-text-size-adjust: 100%; touch-action: pan-y; }
   * { box-sizing: border-box; }
 
   /* ─── App shell: fixed header + scrollable body + fixed bottom nav ───────── */
