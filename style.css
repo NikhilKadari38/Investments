@@ -882,16 +882,16 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
     bottom: calc(70px + env(safe-area-inset-bottom, 0px) + 88px);
     right: 24px;
     width: 44px; height: 44px; border-radius: 50%;
-    background: var(--surface);
-    border: 1.5px solid var(--border-2);
-    color: var(--text-2);
+    background: rgba(40,200,128,0.08);
+    border: 1.5px solid rgba(40,200,128,0.35);
+    color: var(--profit);
     display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 2px 12px rgba(0,0,0,.2);
+    box-shadow: 0 0 14px rgba(40,200,128,0.25), 0 0 28px rgba(40,200,128,0.1);
     cursor: pointer; z-index: 300;
-    transition: transform .15s, border-color .15s, color .15s;
+    transition: transform .15s, box-shadow .15s;
   }
   .fab-tara:active { transform: scale(.93); }
-  .fab-tara:hover  { border-color: var(--accent); color: var(--accent); }
+  .fab-tara:hover  { box-shadow: 0 0 20px rgba(40,200,128,0.4), 0 0 40px rgba(40,200,128,0.18); }
 
   /* ─── Bottom Nav ─────────────────────────────────────────────────────────── */
   .mobile-bottom-nav {
