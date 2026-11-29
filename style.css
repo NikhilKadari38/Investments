@@ -902,7 +902,6 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
     z-index: 400;
     background: var(--surface);
     border-top: 1px solid var(--border-2);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
     flex-shrink: 0;
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
