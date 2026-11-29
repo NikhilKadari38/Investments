@@ -1027,24 +1027,12 @@
   <!-- ── Service Worker registration ───────────────────────────────────── -->
   <script>
     if ('serviceWorker' in navigator) {
-      // Note whether a SW was already controlling this page before registration
-      const hadController = !!navigator.serviceWorker.controller;
-
-      // controllerchange fires when a new SW claims the page — most reliable update signal
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (!hadController) return; // first-ever install, not an update
-        const isLoggedIn = !!sessionStorage.getItem('nktt_ok');
-        if (!isLoggedIn) { location.reload(); return; }
-        const banner = document.getElementById('swUpdateBanner');
-        if (banner) banner.classList.remove('hidden');
-      });
-
+      // SW is now network-first for all app files — no update banner needed.
+      // Every page open fetches fresh code from GitHub; cache is only used offline.
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('/Investments/sw.js', {
           scope: '/Investments/',
-          updateViaCache: 'none'   /* always fetch sw.js fresh — bypass HTTP cache on iOS PWA */
-        }).then(reg => {
-          reg.update();            /* force update check on every page load */
+          updateViaCache: 'none'
         }).catch(() => {});
       });
     }

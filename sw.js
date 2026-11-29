@@ -1,5 +1,5 @@
 // NK Trade Tracker — Service Worker
-const CACHE = "nktt-v13";
+const CACHE = "nktt-v14";
 const SHELL = [
   "/Investments/",
   "/Investments/index.html",
@@ -29,38 +29,31 @@ self.addEventListener("install", (e) => {
   );
 });
 
-// ── Activate: clean old caches, then tell all pages to reload ─────────────────
+// ── Activate: clean old caches ────────────────────────────────────────────────
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
-      .then(() => self.clients.matchAll({ type: "window" }))
-      .then((clients) => clients.forEach((c) => c.postMessage({ type: "SW_UPDATED" })))
   );
 });
 
-// ── Fetch: shell = cache-first; Firebase/CDN = network-first ─────────────────
+// ── Fetch ─────────────────────────────────────────────────────────────────────
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
 
-  // Skip non-GET, chrome-extension, and browser-internal requests
   if (e.request.method !== "GET") return;
   if (!url.protocol.startsWith("http")) return;
 
-  // Firebase Firestore / Auth — always network
+  // Firebase / Auth — always network, never cache
   if (url.hostname.includes("firestore.googleapis.com") ||
       url.hostname.includes("firebase") ||
-      url.hostname.includes("googleapis.com")) {
-    return; // let it go to network unmodified
-  }
+      url.hostname.includes("googleapis.com")) return;
 
-  // Yahoo Finance / price APIs — network only (live data)
-  if (url.hostname.includes("yahoo") || url.hostname.includes("query1")) {
-    return;
-  }
+  // Live price APIs — network only
+  if (url.hostname.includes("yahoo") || url.hostname.includes("query1")) return;
 
-  // Static CDN assets (Firebase SDK, gridstack, fonts) — cache-first
+  // Static CDN assets — cache-first (they are content-hashed / versioned)
   if (url.hostname.includes("gstatic.com") ||
       url.hostname.includes("jsdelivr.net") ||
       url.hostname.includes("fonts.googleapis.com") ||
@@ -77,22 +70,21 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // App shell — cache-first with network fallback
+  // App shell — NETWORK-FIRST so every open gets fresh code from GitHub.
+  // Falls back to cache when offline.
   e.respondWith(
-    caches.match(e.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(e.request).then((res) => {
-        if (res && res.status === 200 && res.type !== "opaque") {
-          const clone = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, clone));
-        }
-        return res;
-      }).catch(() => {
-        // Offline fallback for navigation
-        if (e.request.mode === "navigate") {
-          return caches.match("/Investments/index.html");
-        }
-      });
-    })
+    fetch(e.request).then((res) => {
+      if (res && res.status === 200 && res.type !== "opaque") {
+        const clone = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, clone));
+      }
+      return res;
+    }).catch(() =>
+      caches.match(e.request).then(
+        (cached) => cached || (e.request.mode === "navigate"
+          ? caches.match("/Investments/index.html")
+          : null)
+      )
+    )
   );
 });
