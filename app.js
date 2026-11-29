@@ -507,36 +507,6 @@ function _initLeftDrawer() {
   $("ldLogoutBtn")?.addEventListener("click",   () => { closeDrawer(); setTimeout(() => $("logoutBtn")?.click(), 280); });
 }
 
-function _lockHorizontalScroll() {
-  // iOS Safari allows viewport panning whenever any element is wider than the
-  // viewport, ignoring overflow:hidden. Block horizontal swipes at the JS level
-  // while allowing elements that intentionally scroll horizontally (overflow-x auto/scroll).
-  let _sx = 0, _sy = 0, _target = null;
-
-  function _hasHorizScroll(el) {
-    while (el && el !== document.documentElement) {
-      const ov = window.getComputedStyle(el).overflowX;
-      if (ov === 'auto' || ov === 'scroll') return true;
-      el = el.parentElement;
-    }
-    return false;
-  }
-
-  document.addEventListener('touchstart', e => {
-    _sx = e.touches[0].clientX;
-    _sy = e.touches[0].clientY;
-    _target = e.target;
-  }, { passive: true });
-
-  document.addEventListener('touchmove', e => {
-    if (!e.cancelable) return;
-    const dx = Math.abs(e.touches[0].clientX - _sx);
-    const dy = Math.abs(e.touches[0].clientY - _sy);
-    // Block horizontal-dominant swipes unless touching a h-scroll container
-    if (dx > dy && !_hasHorizScroll(_target)) e.preventDefault();
-  }, { passive: false });
-}
-
 function _initMobile() {
   const fab     = $("fabAdd");
   const fabTara = $("fabTara");
