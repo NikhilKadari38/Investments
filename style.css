@@ -872,9 +872,14 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 4px 20px var(--accent-glow), 0 2px 8px rgba(0,0,0,.3);
     cursor: pointer; z-index: 300;
-    transition: transform .15s, box-shadow .15s;
+    transition: opacity 0.25s ease, transform 0.25s ease, box-shadow .15s;
   }
   .fab-add:active { transform: scale(.93); }
+  .fab-add.fab-fading {
+    opacity: 0;
+    transform: scale(0.7) translateY(6px);
+    pointer-events: none;
+  }
 
   /* ─── Ask Tara FAB — robot icon, above the add FAB ──────────────────────── */
   .fab-tara {
@@ -888,10 +893,11 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 0 14px rgba(40,200,128,0.25), 0 0 28px rgba(40,200,128,0.1);
     cursor: pointer; z-index: 300;
-    transition: transform .15s, box-shadow .15s;
+    transition: bottom 0.35s cubic-bezier(.4,0,.2,1), right 0.35s cubic-bezier(.4,0,.2,1), transform .15s, box-shadow .15s;
   }
   .fab-tara:active { transform: scale(.93); }
   .fab-tara:hover  { box-shadow: 0 0 20px rgba(40,200,128,0.4), 0 0 40px rgba(40,200,128,0.18); }
+  .fab-tara.fab-docked { bottom: 86px; right: 20px; }
 
   /* ─── Bottom Nav ─────────────────────────────────────────────────────────── */
   .mobile-bottom-nav {
@@ -987,8 +993,8 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
     transition: background .15s;
   }
   .mob-hamburger:active { background: var(--surface-2); }
-  .header { justify-content: space-between; }
-  .header-left { flex: 1; justify-content: center; }
+  .header { justify-content: flex-start; gap: 10px; }
+  .header-left { flex: none; justify-content: flex-start; }
   /* hide desktop-only header items */
   #settingsBtn, .btn-logout, .ai-header-btn, .market-status { display: none !important; }
   .header-right { gap: 4px; }

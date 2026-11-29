@@ -127,7 +127,25 @@ function _showPage(page) {
   if (research)  research.classList.toggle("hidden",  page !== "research");
   if (parttime)  parttime.classList.toggle("hidden",  page !== "parttime");
   if (networth)  networth.classList.toggle("hidden",  page !== "networth");
-  if (fab && window.innerWidth <= 768) fab.classList.toggle("hidden", page !== "portfolio" && page !== "intraday");
+  // Animate FAB state on mobile
+  const fabTaraEl = $("fabTara");
+  const isMobNow  = window.innerWidth <= 768;
+  const isAddPage = page === "portfolio" || page === "intraday";
+  if (isMobNow && fab) {
+    if (isAddPage) {
+      fab.classList.remove("hidden");
+      requestAnimationFrame(() => fab.classList.remove("fab-fading"));
+      fabTaraEl?.classList.remove("fab-docked");
+    } else {
+      fab.classList.add("fab-fading");
+      fabTaraEl?.classList.add("fab-docked");
+      setTimeout(() => fab.classList.add("hidden"), 280);
+    }
+  } else if (!isMobNow && fab) {
+    fab.classList.toggle("hidden", !isAddPage);
+    fab.classList.remove("fab-fading");
+    fabTaraEl?.classList.remove("fab-docked");
+  }
   document.querySelectorAll(".nav-link").forEach((l) => {
     l.classList.toggle("active", l.dataset.page === page);
   });
@@ -513,11 +531,15 @@ function _initMobile() {
   if (!fab) return;
 
   function checkMobile() {
-    const isMob  = window.innerWidth <= 768;
-    const page   = _getCurrentPage();
-    const showFab = isMob && page !== "research" && page !== "networth" && page !== "parttime";
-    fab.classList.toggle("hidden", !showFab);
-    if (fabTara) fabTara.classList.toggle("hidden", !isMob);
+    const isMob    = window.innerWidth <= 768;
+    const page     = _getCurrentPage();
+    const isAddPg  = page === "portfolio" || page === "intraday";
+    fab.classList.toggle("hidden", !isMob || !isAddPg);
+    fab.classList.remove("fab-fading");
+    if (fabTara) {
+      fabTara.classList.toggle("hidden", !isMob);
+      fabTara.classList.toggle("fab-docked", isMob && !isAddPg);
+    }
   }
   checkMobile();
   window.addEventListener("resize", checkMobile);
