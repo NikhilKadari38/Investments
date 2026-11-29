@@ -902,6 +902,7 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
     z-index: 400;
     background: var(--surface);
     border-top: 1px solid var(--border-2);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
     flex-shrink: 0;
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
@@ -911,9 +912,9 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
     gap: 3px;
-    padding: 10px 4px 8px;
+    padding: 8px 4px 10px;
     font-family: var(--ff-ui);
     font-size: 11px;
     font-weight: 500;
