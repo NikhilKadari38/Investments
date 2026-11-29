@@ -103,7 +103,6 @@
 /* ── Reset ─────────────────────────────────────────────────────────────────── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { height: 100%; }
-html { overflow-x: hidden; }
 body {
   font-family: var(--ff-body);
   background: var(--bg);
@@ -897,12 +896,11 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
   .mobile-bottom-nav {
     display: flex;
     position: fixed;
-    bottom: 0; left: 0; right: 0;
-    width: 100%;
+    bottom: -1px; left: -1px; right: -1px;
     z-index: 400;
     background: var(--surface);
     border-top: 1px solid var(--border-2);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
+    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1px);
     flex-shrink: 0;
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
@@ -912,9 +910,9 @@ tr.row-loss-alert td:first-child { border-left: 3px solid var(--loss); }
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: center;
     gap: 3px;
-    padding: 8px 4px 10px;
+    padding: 10px 4px 8px;
     font-family: var(--ff-ui);
     font-size: 11px;
     font-weight: 500;
