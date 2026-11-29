@@ -53,9 +53,7 @@ async function _loadPlatform(p) {
 
 async function _loadSwing(fund) {
   try {
-    const deposited = fund === "zerodha"
-      ? 350000
-      : (parseFloat(localStorage.getItem("depositedCapital_" + fund)) || 0);
+    const deposited = parseFloat(localStorage.getItem("depositedCapital_" + fund)) || 0;
 
     // Zerodha: fetch all trades and filter client-side — older trades have no `fund`
     // field and default to zerodha, so a direct where("fund","==","zerodha") misses them.
