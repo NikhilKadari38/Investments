@@ -1170,10 +1170,13 @@ function _updateSummary() {
       '<span class="cur-val-pct ' + vsInvClass + '">' + (vsInvested >= 0 ? "+" : "") + vsInvested.toFixed(2) + "%</span>";
     invEl.className = "sum-stat-val accent";
   }
+  const ownCurrentValue = ownInvested + unrealized;
+  const vsOwn    = ownInvested > 0 ? (unrealized / ownInvested) * 100 : 0;
+  const vsOwnCls = ownCurrentValue >= ownInvested ? "profit" : "loss";
   if (curEl) {
-    curEl.innerHTML = _fmt(unrealized) +
-      '<span class="cur-val-pct ' + (unrealized >= 0 ? "profit" : "loss") + '">' + (unrealPct >= 0 ? "+" : "") + unrealPct.toFixed(2) + "%</span>";
-    curEl.className = "sum-stat-val " + (unrealized >= 0 ? "profit" : "loss");
+    curEl.innerHTML = _fmt(ownCurrentValue) +
+      '<span class="cur-val-pct ' + vsOwnCls + '">' + (vsOwn >= 0 ? "+" : "") + vsOwn.toFixed(2) + "%</span>";
+    curEl.className = "sum-stat-val " + vsOwnCls;
   }
 
   // Unrealized P/L oval

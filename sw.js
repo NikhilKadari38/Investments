@@ -1,5 +1,5 @@
 // NK Trade Tracker — Service Worker
-const CACHE = "nktt-v18";
+const CACHE = "nktt-v19";
 const SHELL = [
   "/Investments/",
   "/Investments/index.html",
