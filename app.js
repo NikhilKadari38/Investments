@@ -1147,6 +1147,9 @@ function _updateSummary() {
   const closed = fundTrades.filter((t) => t.status === "closed");
 
   const activeInvested = open.reduce((s, t) => s + t.investedAmount, 0);
+  // Own capital only — strips out MTF borrowed portion for the summary display
+  const ownInvested    = open.reduce((s, t) =>
+    s + (t.mtf && t.leverage > 1 ? t.investedAmount / t.leverage : t.investedAmount), 0);
   const currentValue   = open.reduce((s, t) =>
     s + (t.livePrice ? t.livePrice * t.shares : t.investedAmount), 0);
   const unrealized     = currentValue - activeInvested;
@@ -1157,13 +1160,13 @@ function _updateSummary() {
   const invEl = $("sumActiveInvested");
   const curEl = $("sumCurrentValue");
   const DEPOSITED    = FUND_CONFIG[currentFund].deposited;
-  const vsDeposited  = ((currentValue   - DEPOSITED) / DEPOSITED) * 100;
-  const vsInvested   = ((activeInvested - DEPOSITED) / DEPOSITED) * 100;
-  const vsDepClass   = currentValue   >= DEPOSITED ? "profit" : "loss";
-  const vsInvClass   = activeInvested >= DEPOSITED ? "profit" : "loss";
+  const vsDeposited  = ((currentValue  - DEPOSITED) / DEPOSITED) * 100;
+  const vsInvested   = ((ownInvested   - DEPOSITED) / DEPOSITED) * 100;
+  const vsDepClass   = currentValue  >= DEPOSITED ? "profit" : "loss";
+  const vsInvClass   = ownInvested   >= DEPOSITED ? "profit" : "loss";
 
   if (invEl) {
-    invEl.innerHTML = _fmt(activeInvested) +
+    invEl.innerHTML = _fmt(ownInvested) +
       '<span class="cur-val-pct ' + vsInvClass + '">' + (vsInvested >= 0 ? "+" : "") + vsInvested.toFixed(2) + "%</span>";
     invEl.className = "sum-stat-val accent";
   }
