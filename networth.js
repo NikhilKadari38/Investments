@@ -51,9 +51,18 @@ async function _loadPlatform(p) {
   _pdata[p.id] = { swing, intraday };
 }
 
+function _swingDeposited(fund) {
+  try {
+    const log = JSON.parse(localStorage.getItem("swingDeposits_" + fund) || "[]");
+    if (log.length > 0) return log.reduce((s, d) => s + (d.amount || 0), 0);
+  } catch {}
+  // Fallback: old single-value key (pre-migration)
+  return parseFloat(localStorage.getItem("depositedCapital_" + fund)) || 0;
+}
+
 async function _loadSwing(fund) {
   try {
-    const deposited = parseFloat(localStorage.getItem("depositedCapital_" + fund)) || 0;
+    const deposited = _swingDeposited(fund);
 
     // Zerodha: fetch all trades and filter client-side — older trades have no `fund`
     // field and default to zerodha, so a direct where("fund","==","zerodha") misses them.
@@ -75,10 +84,12 @@ async function _loadSwing(fund) {
     const open         = allDocs.filter(t => t.status === "open");
     const realized     = closed.reduce((s, t) => s + (t.returns ?? 0), 0);
     const investedOpen = open.reduce((s, t) => s + t.investedAmount, 0);
+    const ownOpen      = open.reduce((s, t) =>
+      s + (t.mtf && t.leverage > 1 ? t.investedAmount / t.leverage : t.investedAmount), 0);
     const currentOpen  = open.reduce((s, t) =>
       s + (t.livePrice ? t.livePrice * t.shares : t.investedAmount), 0);
-    const freeCash   = deposited + realized - investedOpen;
-    const totalValue = freeCash + currentOpen;
+    const freeCash   = deposited + realized - ownOpen;
+    const totalValue = freeCash + ownOpen + (currentOpen - investedOpen);
 
     return {
       value: totalValue, deposited, realized, freeCash,
