@@ -1171,8 +1171,8 @@ function _updateSummary() {
     invEl.className = "sum-stat-val accent";
   }
   if (curEl) {
-    curEl.innerHTML = _fmt(currentValue) +
-      '<span class="cur-val-pct ' + vsDepClass + '">' + (vsDeposited >= 0 ? "+" : "") + vsDeposited.toFixed(2) + "%</span>";
+    curEl.innerHTML = _fmt(unrealized) +
+      '<span class="cur-val-pct ' + (unrealized >= 0 ? "profit" : "loss") + '">' + (unrealPct >= 0 ? "+" : "") + unrealPct.toFixed(2) + "%</span>";
     curEl.className = "sum-stat-val " + (unrealized >= 0 ? "profit" : "loss");
   }
 
