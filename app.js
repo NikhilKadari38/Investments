@@ -1274,9 +1274,12 @@ function _renderOverviewGraph() {
   const fundTrades = _tradesForFund();
   const open      = fundTrades.filter((t) => t.status === "open");
   const closed    = fundTrades.filter((t) => t.status === "closed");
-  const invested  = open.reduce((s, t) => s + t.investedAmount, 0);
-  const current   = open.reduce((s, t) =>
+  const invested     = open.reduce((s, t) =>
+    s + (t.mtf && t.leverage > 1 ? t.investedAmount / t.leverage : t.investedAmount), 0);
+  const fullInvested = open.reduce((s, t) => s + t.investedAmount, 0);
+  const fullCurrent  = open.reduce((s, t) =>
     s + (t.livePrice ? t.livePrice * t.shares : t.investedAmount), 0);
+  const current   = invested + (fullCurrent - fullInvested); // own capital + P/L
   const realized  = closed.reduce((s, t) => s + (t.returns ?? 0), 0);
   const available = DEPOSITED + realized - invested;
 
