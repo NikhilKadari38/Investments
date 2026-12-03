@@ -697,8 +697,10 @@ function _renderTable() {
     tr.innerHTML =
       '<td class="td-num">'    + serialMap[trade.id] + '</td>' +
       '<td class="td-symbol">' +
-        '<span class="sym-badge">' + trade.symbol + '</span>' +
-        (trade.exchange ? '<span class="exch-tag">' + trade.exchange + '</span>' : '') +
+        '<span class="sym-left">' +
+          '<span class="sym-badge">' + trade.symbol + '</span>' +
+          (trade.exchange ? '<span class="exch-tag">' + trade.exchange + '</span>' : '') +
+        '</span>' +
         (trade.mtf ? '<span class="mtf-badge">MTF ' + trade.leverage + 'x</span>' : '') +
       '</td>' +
       '<td class="td-mono">'   + trade.shares + '</td>' +
