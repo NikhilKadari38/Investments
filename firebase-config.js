@@ -1,26 +1,16 @@
 // ─── NK Trade Tracker — Firebase Config ──────────────────────────────────────
-// Replace ALL values below with your Firebase project credentials.
-// Get them from: Firebase Console → Project Settings → Your apps → Web app
+// Credentials are stored in localStorage (key: nktt_firebase_config).
+// Set them via the app's Settings → Configuration, or the first-run setup screen.
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getFirestore } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-const firebaseConfig = {
-  apiKey:            "AIzaSyBuBKQasFRqXJCPJU8vfVIr4sZbYfh93Qg",
-  authDomain:        "investments-2ac84.firebaseapp.com",
-  projectId:         "investments-2ac84",
-  storageBucket:     "investments-2ac84.firebasestorage.app",
-  messagingSenderId: "111651831829",
-  appId:             "1:111651831829:web:65c99ccda96363921e4e1c"
-};
+const _cfg = (() => {
+  try { return JSON.parse(localStorage.getItem("nktt_firebase_config") || "null"); } catch { return null; }
+})();
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app);
+export const needsSetup = !_cfg;
+export const db = _cfg ? getFirestore(initializeApp(_cfg)) : null;
 
-// Firestore collection names — kept separate from your other NK projects
 export const TRADES_COLLECTION = "nktt_trades";
 export const AUTH_COLLECTION   = "nktt_auth";
-
-// SETUP NOTE:
-// In your Firestore database, create one document in the "nktt_auth" collection:
-//   { user: "nikhil", password: "your-chosen-password" }

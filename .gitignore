@@ -1,0 +1,28 @@
+# Environment & secrets — never commit these
+.env
+.env.*
+*.env
+
+# Local config overrides (if added in future)
+config.local.js
+firebase-config.local.js
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Logs
+*.log
+npm-debug.log*
+
+# Node (if build tools added later)
+node_modules/
+dist/
+.cache/
