@@ -28,38 +28,6 @@
 </head>
 <body>
 
-  <!-- ── First-Run Setup Overlay ───────────────────────────────────────── -->
-  <div id="setupOverlay" class="login-overlay hidden">
-    <div class="login-box" style="max-width:420px;">
-      <div class="login-logo">
-        <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <defs><linearGradient id="sg1" x1="5" y1="90" x2="90" y2="8" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#00CCB4"/><stop offset="50%" stop-color="#7AE040"/><stop offset="100%" stop-color="#EEFF00"/></linearGradient></defs>
-          <circle cx="3" cy="84" r="2.2" fill="url(#sg1)" opacity="0.38"/><circle cx="6.5" cy="78" r="2.2" fill="url(#sg1)" opacity="0.60"/><circle cx="10" cy="72" r="2.2" fill="url(#sg1)" opacity="0.82"/>
-          <rect x="14" y="58" width="14" height="30" rx="2.5" fill="url(#sg1)"/><rect x="33" y="40" width="14" height="48" rx="2.5" fill="url(#sg1)"/><rect x="52" y="20" width="14" height="68" rx="2.5" fill="url(#sg1)"/>
-          <path d="M 12,68 L 20,81 L 28,67 L 38,79 L 54,56 L 72,32 L 80,20" stroke="url(#sg1)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <polygon points="90,8 87,27 73,17" fill="url(#sg1)"/>
-        </svg>
-      </div>
-      <h2>Setup</h2>
-      <p style="font-size:12px;color:var(--text-2);margin-bottom:16px;line-height:1.5;">Paste your Firebase config JSON and Worker URL to get started. These are stored locally on this device only.</p>
-
-      <label style="font-size:11px;font-weight:600;color:var(--text-2);display:block;margin-bottom:4px;text-align:left;">Firebase Config JSON</label>
-      <textarea id="setupConfigJson" rows="7" placeholder='Paste from Firebase Console → Project Settings → Your apps → Config
-{
-  "apiKey": "...",
-  "authDomain": "...",
-  "projectId": "...",
-  ...
-}' style="width:100%;font-family:monospace;font-size:11px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-1);resize:vertical;margin-bottom:12px;"></textarea>
-
-      <label style="font-size:11px;font-weight:600;color:var(--text-2);display:block;margin-bottom:4px;text-align:left;">Cloudflare Worker URL <span style="font-weight:400;opacity:.6;">(optional — needed for live prices & AI)</span></label>
-      <input id="setupWorkerUrl" type="url" placeholder="https://your-worker.workers.dev" style="width:100%;margin-bottom:16px;" />
-
-      <button id="setupSaveBtn">Save &amp; Continue</button>
-      <p id="setupError" class="error-msg"></p>
-    </div>
-  </div>
-
   <!-- ── Login Overlay ──────────────────────────────────────────────────── -->
   <div id="loginOverlay" class="login-overlay">
     <div class="login-box">
@@ -943,34 +911,6 @@
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
             Export
           </button>
-        </div>
-      </div>
-
-      <!-- Configuration -->
-      <div class="st-section">
-        <div class="st-section-title">Configuration</div>
-        <div class="st-item">
-          <div class="st-item-label">
-            <span>Worker URL</span>
-            <span class="st-item-sub">Cloudflare Worker for prices &amp; AI</span>
-          </div>
-          <input type="url" id="stWorkerUrl" class="st-input" placeholder="https://your-worker.workers.dev" />
-        </div>
-        <div class="st-item st-item-action">
-          <div class="st-item-label">
-            <span>Firebase Config</span>
-            <span class="st-item-sub">Edit credentials (requires reload)</span>
-          </div>
-          <button class="st-action-btn" id="stShowFirebase">Edit</button>
-        </div>
-        <textarea id="stConfigJson" class="hidden" rows="8" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}' style="width:100%;font-family:monospace;font-size:10px;padding:8px;border-radius:6px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-1);resize:vertical;margin-top:8px;"></textarea>
-        <button id="stSaveFirebase" class="btn-primary hidden" style="margin-top:8px;width:100%;font-size:12px;padding:8px;">Save &amp; Reload</button>
-        <div class="st-item st-item-action" style="margin-top:4px;">
-          <div class="st-item-label">
-            <span>Reset Configuration</span>
-            <span class="st-item-sub">Clear all credentials &amp; restart setup</span>
-          </div>
-          <button class="st-action-btn" id="stResetConfig" style="color:var(--loss);">Reset</button>
         </div>
       </div>
 

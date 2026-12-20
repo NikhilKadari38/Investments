@@ -1,6 +1,6 @@
 // ─── NK Trade Tracker — Main App ─────────────────────────────────────────────
 
-import { db, needsSetup, TRADES_COLLECTION, AUTH_COLLECTION } from "./firebase-config.js";
+import { db, TRADES_COLLECTION, AUTH_COLLECTION } from "./firebase-config.js";
 import {
   collection, addDoc, getDocs, doc, updateDoc, deleteDoc,
   query, orderBy, serverTimestamp
@@ -65,7 +65,7 @@ async function _handleLogin() {
     let ok = false;
     snap.forEach((d) => {
       const data = d.data();
-      if (data.password === pw) ok = true;
+      if (data.user === "nikhil" && data.password === pw) ok = true;
     });
     if (ok) {
       sessionStorage.setItem("nktt_ok", "1");
@@ -1554,7 +1554,7 @@ async function _fetchNSEHolidays() {
       cached.dates.forEach(d => NSE_HOLIDAYS.add(d));
       return;
     }
-    const res  = await fetch(AI_WORKER() + "?type=holidays");
+    const res  = await fetch(AI_WORKER + "?type=holidays");
     const data = await res.json();
     if (data.holidays?.length) {
       data.holidays.forEach(d => NSE_HOLIDAYS.add(d));
@@ -1629,7 +1629,7 @@ function _startPriceRefresh() {
 }
 
 // ─── Tara Chat ───────────────────────────────────────────────────────────────
-const AI_WORKER = () => localStorage.getItem("nktt_worker_url") || "";
+const AI_WORKER = "https://nk-price-proxy.lotuswhite9392.workers.dev";
 let _aiInterval  = null;
 let _aiLastRun   = 0;
 let _chatHistory = [];
@@ -1767,7 +1767,7 @@ async function _sendToTara(prompt) {
   apiMessages.push({ role: "user", content: prompt });
 
   try {
-    const res = await fetch(AI_WORKER() + "?type=ai", {
+    const res = await fetch(AI_WORKER + "?type=ai", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prompt: apiMessages.map(m => m.role + ": " + m.content).join("\n") }),
@@ -1967,10 +1967,6 @@ function _openSettings() {
   $("stNewPw").value = "";
   $("stConfirmPw").value = "";
 
-  // Configuration
-  $("stWorkerUrl").value = localStorage.getItem("nktt_worker_url") || "";
-  $("stConfigJson")?.classList.add("hidden");
-
   $("settingsDrawer")?.classList.remove("hidden");
   $("settingsBackdrop")?.classList.remove("hidden");
 }
@@ -2150,45 +2146,6 @@ function _initSettings() {
   $("stExportSwing")?.addEventListener("click", _exportTradesCSV);
   $("stExportIntraday")?.addEventListener("click", _exportIntradayCSV);
 
-  // Configuration
-  $("stWorkerUrl")?.addEventListener("change", (e) => {
-    const v = e.target.value.trim();
-    if (v) localStorage.setItem("nktt_worker_url", v);
-    else   localStorage.removeItem("nktt_worker_url");
-    _toast("Worker URL saved.", "success");
-  });
-  $("stShowFirebase")?.addEventListener("click", () => {
-    const area    = $("stConfigJson");
-    const saveBtn = $("stSaveFirebase");
-    const isHidden = area.classList.toggle("hidden");
-    saveBtn?.classList.toggle("hidden", isHidden);
-    $("stShowFirebase").textContent = isHidden ? "Edit" : "Hide";
-    if (!isHidden) {
-      try {
-        const saved = localStorage.getItem("nktt_firebase_config") || "{}";
-        area.value = JSON.stringify(JSON.parse(saved), null, 2);
-      } catch { area.value = "{}"; }
-    }
-  });
-  $("stSaveFirebase")?.addEventListener("click", () => {
-    const raw = $("stConfigJson")?.value.trim();
-    let cfg;
-    try { cfg = JSON.parse(raw); } catch { _toast("Invalid JSON.", "error"); return; }
-    const required = ["apiKey","authDomain","projectId","storageBucket","messagingSenderId","appId"];
-    const missing  = required.filter(k => !cfg[k]);
-    if (missing.length) { _toast("Missing: " + missing.join(", "), "error"); return; }
-    localStorage.setItem("nktt_firebase_config", JSON.stringify(cfg));
-    _toast("Saved — reloading…", "success");
-    setTimeout(() => location.reload(), 1200);
-  });
-  $("stResetConfig")?.addEventListener("click", () => {
-    if (!confirm("This will clear Firebase config and Worker URL. You'll need to re-enter them on the setup screen. Continue?")) return;
-    localStorage.removeItem("nktt_firebase_config");
-    localStorage.removeItem("nktt_worker_url");
-    sessionStorage.removeItem("nktt_ok");
-    location.reload();
-  });
-
   // Apply saved settings on load
   const savedNick = localStorage.getItem("st_nickname");
   if (savedNick) { const sub = document.querySelector(".logo-sub"); if (sub) sub.textContent = savedNick; }
@@ -2199,68 +2156,27 @@ function _initSettings() {
   _initAutoLogout();
 }
 
-// ─── First-Run Setup ─────────────────────────────────────────────────────────
-function _showSetup() {
-  document.getElementById("loginOverlay")?.classList.add("hidden");
-  document.getElementById("setupOverlay")?.classList.remove("hidden");
-  document.getElementById("setupError")?.textContent && (document.getElementById("setupError").textContent = "");
-}
-
-function _saveSetup() {
-  const raw = document.getElementById("setupConfigJson")?.value.trim();
-  const url = document.getElementById("setupWorkerUrl")?.value.trim();
-  const err = document.getElementById("setupError");
-
-  // Extract the {...} block from any surrounding JS (const firebaseConfig = {...}; etc.)
-  let jsonStr = raw.replace(/^[\s\S]*?(\{[\s\S]*\})[\s\S]*$/, "$1");
-  // Convert JS object literal keys (unquoted) to JSON keys (quoted)
-  jsonStr = jsonStr.replace(/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/g, '$1"$2":');
-  // Remove trailing commas before } or ] (not valid JSON)
-  jsonStr = jsonStr.replace(/,\s*([}\]])/g, "$1");
-
-  let cfg;
-  try { cfg = JSON.parse(jsonStr); } catch {
-    err.textContent = "Invalid format — paste the Firebase config object from Project Settings → Your apps → Config.";
-    return;
-  }
-  const required = ["apiKey","authDomain","projectId","storageBucket","messagingSenderId","appId"];
-  const missing  = required.filter(k => !cfg[k]);
-  if (missing.length) { err.textContent = "Missing fields: " + missing.join(", "); return; }
-
-  localStorage.setItem("nktt_firebase_config", JSON.stringify(cfg));
-  if (url) localStorage.setItem("nktt_worker_url", url);
-  location.reload();
-}
-
 // ─── Startup ─────────────────────────────────────────────────────────────────
-if (needsSetup) {
-  // Show setup screen — no Firebase available yet
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", _showSetup);
-  else _showSetup();
-  document.getElementById("setupSaveBtn")?.addEventListener("click", _saveSetup);
-  document.getElementById("setupConfigJson")?.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.ctrlKey) _saveSetup(); });
-} else {
-  // Normal login flow
-  (function attachLoginListeners() {
-    try {
-      const loginBtn  = document.getElementById("loginBtn");
-      const loginPw   = document.getElementById("loginPassword");
-      const logoutBtn = document.getElementById("logoutBtn");
-      if (loginBtn)  loginBtn.addEventListener("click", _handleLogin);
-      if (loginPw)   loginPw.addEventListener("keydown", (e) => { if (e.key === "Enter") _handleLogin(); });
-      if (logoutBtn) logoutBtn.addEventListener("click", () => {
-        sessionStorage.removeItem("nktt_ok");
-        clearInterval(priceInterval);
-        location.reload();
-      });
-    } catch(e) { console.error("Login listener error:", e); }
-  })();
-
-  // Auto-login if session exists
+// Always attach login listeners first — isolated so nothing can break them
+(function attachLoginListeners() {
   try {
-    if (sessionStorage.getItem("nktt_ok")) _showApp();
-  } catch(e) { console.error("Session check error:", e); }
-}
+    const loginBtn = document.getElementById("loginBtn");
+    const loginPw  = document.getElementById("loginPassword");
+    const logoutBtn = document.getElementById("logoutBtn");
+    if (loginBtn)  loginBtn.addEventListener("click", _handleLogin);
+    if (loginPw)   loginPw.addEventListener("keydown", (e) => { if (e.key === "Enter") _handleLogin(); });
+    if (logoutBtn) logoutBtn.addEventListener("click", () => {
+      sessionStorage.removeItem("nktt_ok");
+      clearInterval(priceInterval);
+      location.reload();
+    });
+  } catch(e) { console.error("Login listener error:", e); }
+})();
+
+// Auto-login if session exists
+try {
+  if (sessionStorage.getItem("nktt_ok")) _showApp();
+} catch(e) { console.error("Session check error:", e); }
 
 // ─── Formatters ───────────────────────────────────────────────────────────────
 function _fmt(val) {

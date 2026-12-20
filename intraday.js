@@ -8,7 +8,7 @@ import {
 
 const INTRADAY_COL      = "nktt_intraday";
 const INTRADAY_DAYS_COL = "nktt_intraday_days";
-const _workerUrl        = () => localStorage.getItem("nktt_worker_url") || "";
+const WORKER_URL        = "https://nk-price-proxy.lotuswhite9392.workers.dev";
 
 let _fund        = "zerodha";
 let _trades      = [];     // [{id, fund, date, symbol, qty, direction, entryPrice, exitPrice, grossPL}]
@@ -589,7 +589,7 @@ async function _fetchFundsAdvice({ capital, netProfit, winRate, avgDaily, totalD
   const prompt = `You are a practical intraday trading advisor. A trader's account is ₹${Math.abs(netProfit).toFixed(0)} below starting capital. Stats: ${ctx}. Give 2-3 short, specific, actionable suggestions to recover the deficit and protect capital. No generic advice. Use emojis. Max 60 words. Format as short bullet points.`;
 
   try {
-    const res  = await fetch(_workerUrl() + "?type=ai", {
+    const res  = await fetch(WORKER_URL + "?type=ai", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ prompt }),

@@ -1,7 +1,7 @@
 // ─── NK Trade Tracker — Live Price Fetcher ───────────────────────────────────
 // Uses personal Cloudflare Worker → no CORS issues, no rate limits
 
-const _workerUrl = () => localStorage.getItem("nktt_worker_url") || "";
+const WORKER_URL = "https://nk-price-proxy.lotuswhite9392.workers.dev";
 
 export async function fetchLivePrice(symbol, preferredExchange = null) {
   const primary   = preferredExchange ?? "NS";
@@ -18,9 +18,7 @@ export async function fetchLivePrice(symbol, preferredExchange = null) {
 async function _fetchPrice(symbol, suffix) {
   try {
     const ticker = symbol + "." + suffix;
-    const base = _workerUrl();
-    if (!base) return null;
-    const url    = base + "?symbol=" + encodeURIComponent(ticker);
+    const url    = WORKER_URL + "?symbol=" + encodeURIComponent(ticker);
     const res    = await fetch(url);
     if (!res.ok) return null;
 
