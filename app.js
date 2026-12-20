@@ -2211,12 +2211,16 @@ function _saveSetup() {
   const url = document.getElementById("setupWorkerUrl")?.value.trim();
   const err = document.getElementById("setupError");
 
-  // Strip surrounding JS object wrapper if pasted as `const firebaseConfig = {...}`
+  // Extract the {...} block from any surrounding JS (const firebaseConfig = {...}; etc.)
   let jsonStr = raw.replace(/^[\s\S]*?(\{[\s\S]*\})[\s\S]*$/, "$1");
+  // Convert JS object literal keys (unquoted) to JSON keys (quoted)
+  jsonStr = jsonStr.replace(/([{,]\s*)([a-zA-Z_][a-zA-Z0-9_]*)\s*:/g, '$1"$2":');
+  // Remove trailing commas before } or ] (not valid JSON)
+  jsonStr = jsonStr.replace(/,\s*([}\]])/g, "$1");
 
   let cfg;
   try { cfg = JSON.parse(jsonStr); } catch {
-    err.textContent = "Invalid JSON — paste the Firebase config object exactly as shown in the console.";
+    err.textContent = "Invalid format — paste the Firebase config object from Project Settings → Your apps → Config.";
     return;
   }
   const required = ["apiKey","authDomain","projectId","storageBucket","messagingSenderId","appId"];
